@@ -1,0 +1,314 @@
+"use client";
+
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  BookOpen,
+  CalendarPlus,
+  CheckCircle2,
+  Clock3,
+  Code2,
+  GitBranch,
+  Layers3,
+  PlayCircle,
+  RotateCcw,
+  Sparkles,
+  X,
+} from "lucide-react";
+import {
+  SUBJECT_MAP,
+  classify,
+  downstreamCount,
+  effortInfo,
+  plural,
+} from "@/lib/curriculum";
+import { KIND_META, TRAIL_EMOJI } from "@/lib/ui";
+import type { SubjectStatus } from "@/lib/types";
+import { displayName, useGradeStore } from "@/store/useGradeStore";
+import { useUiStore } from "@/store/useUiStore";
+import { toast } from "@/components/Toaster";
+
+const statusActions: {
+  value: SubjectStatus | null;
+  label: string;
+  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  classes: string;
+}[] = [
+  {
+    value: "done",
+    label: "Aprovada",
+    icon: CheckCircle2,
+    classes: "hover:border-emerald-400/50 hover:bg-emerald-500/10 hover:text-emerald-200",
+  },
+  {
+    value: "studying",
+    label: "Cursando",
+    icon: PlayCircle,
+    classes: "hover:border-sky-400/50 hover:bg-sky-500/10 hover:text-sky-200",
+  },
+  {
+    value: "failed",
+    label: "Refazer",
+    icon: RotateCcw,
+    classes: "hover:border-rose-400/50 hover:bg-rose-500/10 hover:text-rose-200",
+  },
+  {
+    value: null,
+    label: "Pendente",
+    icon: Clock3,
+    classes: "hover:border-white/20 hover:bg-white/10 hover:text-slate-100",
+  },
+];
+
+function cx(...classes: Array<string | false | null | undefined>) {
+  return classes.filter(Boolean).join(" ");
+}
+
+export function CourseSheet() {
+  const openId = useUiStore((s) => s.openId);
+  const closeSheet = useUiStore((s) => s.closeSheet);
+  const focusChain = useUiStore((s) => s.focusChain);
+  const status = useGradeStore((s) => s.status);
+  const basket = useGradeStore((s) => s.basket);
+  const customNames = useGradeStore((s) => s.customNames);
+  const planAhead = useGradeStore((s) => s.planAhead);
+  const setStatus = useGradeStore((s) => s.setStatus);
+  const addToBasket = useGradeStore((s) => s.addToBasket);
+  const removeFromBasket = useGradeStore((s) => s.removeFromBasket);
+
+  const subject = openId ? SUBJECT_MAP.get(openId) : null;
+  const info = subject ? classify(subject, status, planAhead, basket) : null;
+  const meta = info ? KIND_META[info.kind] : null;
+  const effort = subject ? effortInfo(subject) : null;
+  const unlocks = subject ? downstreamCount(subject.id) : 0;
+  const inBasket = subject ? basket.includes(subject.id) : false;
+
+  return (
+    <AnimatePresence>
+      {subject && info && meta && effort && (
+        <motion.div
+          className="fixed inset-0 z-[70]"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+        >
+          <button
+            aria-label="Fechar ficha da disciplina"
+            onClick={closeSheet}
+            className="absolute inset-0 bg-slate-950/70 backdrop-blur-sm"
+          />
+          <motion.aside
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="course-sheet-title"
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "100%" }}
+            transition={{ type: "spring", stiffness: 360, damping: 34 }}
+            className="glass-strong absolute right-0 top-0 flex h-full w-full max-w-xl flex-col overflow-hidden border-l border-white/10 shadow-2xl"
+          >
+            <header className="border-b border-white/10 px-5 py-4 sm:px-6">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <span
+                      className={cx(
+                        "inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold",
+                        meta.badge
+                      )}
+                    >
+                      {meta.label}
+                    </span>
+                    <span className="font-mono text-xs font-semibold text-slate-500">
+                      {subject.period}o periodo · {subject.hours}h
+                    </span>
+                  </div>
+                  <h2 id="course-sheet-title" className="text-xl font-bold tracking-tight">
+                    {displayName(subject.id, customNames)}
+                  </h2>
+                  <p className="mt-1 text-sm leading-relaxed text-slate-400">
+                    {unlocks > 0
+                      ? `Impacto no grafo: libera ${plural(unlocks, "disciplina", "disciplinas")}.`
+                      : "Disciplina de fechamento ou formação complementar."}
+                  </p>
+                </div>
+                <button
+                  onClick={closeSheet}
+                  className="glass grid h-10 w-10 flex-none place-items-center rounded-2xl text-slate-400 transition-colors hover:text-white"
+                  aria-label="Fechar"
+                >
+                  <X className="h-4 w-4" aria-hidden={true} />
+                </button>
+              </div>
+            </header>
+
+            <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+              <section className="grid grid-cols-2 gap-2">
+                {statusActions.map((action) => {
+                  const Icon = action.icon;
+                  const active =
+                    action.value === null ? !status[subject.id] : status[subject.id] === action.value;
+                  return (
+                    <button
+                      key={action.label}
+                      onClick={() => {
+                        setStatus(subject.id, action.value);
+                        toast(`${displayName(subject.id, customNames)}: ${action.label}`);
+                      }}
+                      aria-pressed={active}
+                      className={cx(
+                        "rounded-2xl border px-3 py-3 text-left text-sm font-bold transition-colors",
+                        active
+                          ? "border-violet-400/60 bg-violet-500/15 text-violet-100"
+                          : "border-white/10 bg-white/[0.03] text-slate-400",
+                        action.classes
+                      )}
+                    >
+                      <Icon className="mb-2 h-4 w-4" aria-hidden={true} />
+                      {action.label}
+                    </button>
+                  );
+                })}
+              </section>
+
+              <section className="mt-5 rounded-3xl border border-white/10 bg-white/[0.03] p-4">
+                <h3 className="mb-2 flex items-center gap-2 text-sm font-bold">
+                  <BookOpen className="h-4 w-4 text-violet-300" aria-hidden={true} />
+                  Ementa curta
+                </h3>
+                <p className="text-sm leading-relaxed text-slate-300">{subject.description}</p>
+              </section>
+
+              <section className="mt-4 grid gap-3 sm:grid-cols-2">
+                <InfoBlock title="Pre-requisitos" icon={GitBranch}>
+                  {subject.prerequisites.length ? (
+                    subject.prerequisites.map((id) => (
+                      <Chip key={id} muted={status[id] !== "done"}>
+                        {displayName(id, customNames)}
+                      </Chip>
+                    ))
+                  ) : (
+                    <span className="text-xs text-slate-500">Entrada livre</span>
+                  )}
+                </InfoBlock>
+                <InfoBlock title="Puxa junto" icon={Layers3}>
+                  {subject.corequisites.length ? (
+                    subject.corequisites.map((id) => (
+                      <Chip key={id}>{displayName(id, customNames)}</Chip>
+                    ))
+                  ) : (
+                    <span className="text-xs text-slate-500">Sem correquisito</span>
+                  )}
+                </InfoBlock>
+              </section>
+
+              <section className="mt-4 grid gap-3 sm:grid-cols-2">
+                <InfoBlock title="Trilhas" icon={Sparkles}>
+                  {subject.trails.length ? (
+                    subject.trails.map((trail) => (
+                      <Chip key={trail}>
+                        {TRAIL_EMOJI[trail]} {trail}
+                      </Chip>
+                    ))
+                  ) : (
+                    <span className="text-xs text-slate-500">Formacao geral</span>
+                  )}
+                </InfoBlock>
+                <InfoBlock title="Skills" icon={Code2}>
+                  {subject.skills.length ? (
+                    subject.skills.map((skill) => <Chip key={skill}>{skill}</Chip>)
+                  ) : (
+                    <span className="text-xs text-slate-500">Competencias gerais</span>
+                  )}
+                </InfoBlock>
+              </section>
+
+              <section className="mt-4 rounded-3xl border border-white/10 bg-white/[0.03] p-4">
+                <h3 className="mb-2 text-sm font-bold">Leitura rapida para decidir</h3>
+                <div className="flex flex-wrap gap-2">
+                  <Chip>{effort.label}</Chip>
+                  {unlocks >= 8 && <Chip>Trava muita coisa</Chip>}
+                  {subject.deliverable && <Chip>Vai pro portfolio</Chip>}
+                  {subject.skills.some((s) => /api/i.test(s)) && <Chip>Tem API</Chip>}
+                  {subject.skills.some((s) => /sql|banco|dados/i.test(s)) && <Chip>Tem banco</Chip>}
+                  {subject.projectLine && <Chip>Projeto interdisciplinar</Chip>}
+                </div>
+                {subject.deliverable && (
+                  <p className="mt-3 text-sm leading-relaxed text-slate-400">
+                    Entregavel provavel:{" "}
+                    <b className="text-slate-200">{subject.deliverable}</b>
+                  </p>
+                )}
+                {subject.recommendedPrerequisites.length > 0 && (
+                  <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                    Antes de puxar, revise:{" "}
+                    <b className="text-slate-200">
+                      {subject.recommendedPrerequisites.join(", ")}
+                    </b>
+                    .
+                  </p>
+                )}
+              </section>
+            </div>
+
+            <footer className="grid gap-2 border-t border-white/10 p-4 sm:grid-cols-2 sm:px-6">
+              <button
+                onClick={() => {
+                  focusChain(subject.id);
+                  closeSheet();
+                }}
+                className="glass rounded-2xl px-4 py-3 text-sm font-bold text-slate-200 transition-colors hover:bg-white/10"
+              >
+                Ver cadeia no mapa
+              </button>
+              <button
+                onClick={() => {
+                  if (inBasket) removeFromBasket(subject.id);
+                  else addToBasket(subject.id);
+                }}
+                className="bg-brand-gradient inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold text-white shadow-lg shadow-violet-500/25 transition-[filter] hover:brightness-110"
+              >
+                <CalendarPlus className="h-4 w-4" aria-hidden={true} />
+                {inBasket ? "Remover do semestre" : "Puxar no semestre"}
+              </button>
+            </footer>
+          </motion.aside>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function InfoBlock({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string;
+  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-4">
+      <h3 className="mb-3 flex items-center gap-2 text-sm font-bold">
+        <Icon className="h-4 w-4 text-violet-300" aria-hidden={true} />
+        {title}
+      </h3>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </div>
+  );
+}
+
+function Chip({ children, muted = false }: { children: React.ReactNode; muted?: boolean }) {
+  return (
+    <span
+      className={cx(
+        "rounded-full border px-2.5 py-1 text-[11px] font-bold",
+        muted
+          ? "border-white/10 bg-white/[0.03] text-slate-500"
+          : "border-white/10 bg-white/10 text-slate-200"
+      )}
+    >
+      {children}
+    </span>
+  );
+}
