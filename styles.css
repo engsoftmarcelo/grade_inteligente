@@ -85,6 +85,7 @@ html,
 body {
   margin: 0;
   padding: 0;
+  overflow-x: hidden;
 }
 
 body {
@@ -1456,6 +1457,293 @@ select {
 .hero-forecast b { color: var(--text); }
 
 /* ---------- desktop ---------- */
+@media (max-width: 640px) {
+  .app {
+    width: 100%;
+    min-width: 0;
+    padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .appbar {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .brand {
+    flex: 1;
+    gap: 10px;
+  }
+
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    font-size: 15px;
+  }
+
+  .brand-text strong {
+    font-size: 15px;
+    line-height: 1.15;
+  }
+
+  .brand-text span {
+    max-width: min(58vw, 230px);
+  }
+
+  .appbar-actions {
+    gap: 6px;
+  }
+
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    font-size: 20px;
+  }
+
+  .menu-pop {
+    position: fixed;
+    top: 62px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+
+  .screen {
+    padding: 14px 14px 8px;
+  }
+
+  .section {
+    margin-top: 22px;
+  }
+
+  .section-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 6px 10px;
+  }
+
+  .section-head h2 {
+    line-height: 1.2;
+  }
+
+  .hero {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+    padding: 20px;
+    border-radius: 24px;
+  }
+
+  .ring {
+    width: 128px;
+    height: 128px;
+    margin: 0 auto;
+  }
+
+  .hero-body {
+    width: 100%;
+    text-align: center;
+  }
+
+  .hero-body h1 {
+    margin-inline: auto;
+    max-width: 16ch;
+    font-size: 22px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .hero-body p {
+    max-width: 32ch;
+    margin-inline: auto;
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+
+  .hero-forecast {
+    max-width: 30ch;
+    margin: -4px auto 14px !important;
+  }
+
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    justify-content: stretch;
+    gap: 8px;
+  }
+
+  .stat-pill {
+    align-items: center;
+    min-width: 0;
+    padding: 8px 6px;
+    text-align: center;
+  }
+
+  .stat-pill b {
+    font-size: 16px;
+  }
+
+  .stat-pill span {
+    font-size: 10.5px;
+    line-height: 1.2;
+  }
+
+  .card-grid,
+  .trail-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .subject,
+  .trail-card {
+    border-radius: 16px;
+    padding: 14px;
+  }
+
+  .subject .s-top,
+  .trail-top {
+    align-items: flex-start;
+  }
+
+  .subject .s-name,
+  .trail-top b,
+  .basket-chip,
+  .unlock-tag,
+  .req-item .ri-name {
+    overflow-wrap: anywhere;
+  }
+
+  .basket {
+    border-radius: 20px;
+    padding: 16px;
+  }
+
+  .basket-head,
+  .load-info,
+  .trail-foot {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .load-presets {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .load-presets button {
+    min-width: 0;
+    padding-inline: 6px;
+  }
+
+  .map-note {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .map-note button {
+    align-self: flex-start;
+  }
+
+  .period-bar {
+    gap: 8px;
+  }
+
+  .period-bar .p-title {
+    min-width: 0;
+    line-height: 1.2;
+  }
+
+  .sheet {
+    max-height: calc(100dvh - 10px);
+    border-radius: 24px 24px 0 0;
+  }
+
+  .sheet-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .sheet-actions .full {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 420px) {
+  .tabbar {
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    transform: none;
+    justify-content: space-between;
+    gap: 2px;
+    padding: 6px;
+    border-radius: 20px;
+  }
+
+  .tab {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 6px;
+    border-radius: 14px;
+    font-size: 10.5px;
+  }
+
+  .tab .tab-emoji {
+    font-size: 20px;
+  }
+
+  .toast-wrap {
+    left: 12px;
+    right: 12px;
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    transform: none;
+    align-items: stretch;
+  }
+
+  .toast {
+    text-align: center;
+  }
+}
+
+@media (max-width: 360px) {
+  .screen {
+    padding-inline: 12px;
+  }
+
+  .hero {
+    padding: 18px;
+  }
+
+  .ring {
+    width: 116px;
+    height: 116px;
+  }
+
+  .hero-body h1 {
+    font-size: 21px;
+    max-width: 12ch;
+  }
+
+  .hero-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .hero-stats .stat-pill:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .stat-pill b {
+    font-size: 15px;
+  }
+
+  .period-quick button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 @media (min-width: 760px) {
   .appbar-progress { display: flex; }
 }
