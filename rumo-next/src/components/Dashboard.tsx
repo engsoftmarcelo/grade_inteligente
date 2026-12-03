@@ -79,7 +79,7 @@ export function Dashboard() {
         {/* brilho de fundo do hero */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-indigo-500/10 via-transparent to-fuchsia-500/10"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-blue-500/10 via-transparent to-teal-500/10"
         />
         <div className="relative flex flex-col items-center gap-6 sm:flex-row sm:gap-9">
           <div className="relative grid h-[140px] w-[140px] flex-none place-items-center">
@@ -103,7 +103,7 @@ export function Dashboard() {
                 🎓 No ritmo <b className="text-slate-200">{loadLabel}</b>{" "}
                 <span className="font-mono">({load}h/sem)</span>: mais{" "}
                 {plural(forecast.semesters, "semestre", "semestres")} — formatura por volta de{" "}
-                <b className="font-mono text-violet-300">{forecast.label}</b>.
+                <b className="font-mono text-blue-300">{forecast.label}</b>.
               </p>
             )}
             <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">

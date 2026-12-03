@@ -129,22 +129,22 @@ export function MapView() {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="flex items-center justify-between gap-3 rounded-2xl border border-violet-400/30 bg-violet-500/10 px-4 py-2.5 text-[13px] font-semibold"
+            className="flex items-center justify-between gap-3 rounded-2xl border border-blue-400/30 bg-blue-500/10 px-4 py-2.5 text-[13px] font-semibold"
           >
             <span className="inline-flex min-w-0 items-center gap-2">
               {chainFocus ? (
                 <>
-                  <Link2 className="h-4 w-4 flex-none text-violet-300" aria-hidden="true" />
+                  <Link2 className="h-4 w-4 flex-none text-blue-300" aria-hidden="true" />
                   <span className="truncate">
                     Cadeia de{" "}
-                    <b className="text-violet-300">{displayName(chainFocus, customNames)}</b> —
+                    <b className="text-blue-300">{displayName(chainFocus, customNames)}</b> —
                     pré-requisitos e o que ela destrava
                   </span>
                 </>
               ) : (
                 <span className="truncate">
                   {TRAIL_EMOJI[trailFocus!]} Trilha{" "}
-                  <b className="text-violet-300">{TRAIL_DEFS[trailFocus!].label}</b>
+                  <b className="text-blue-300">{TRAIL_DEFS[trailFocus!].label}</b>
                 </span>
               )}
             </span>
@@ -168,7 +168,7 @@ export function MapView() {
               onClick={() => setMapFilter(f.id)}
               className={`inline-flex flex-none items-center gap-2 rounded-full border px-4 py-2 text-[13px] font-bold transition-colors ${
                 active
-                  ? "border-transparent bg-brand-gradient text-white shadow-lg shadow-violet-500/25"
+                  ? "border-transparent bg-brand-gradient text-white shadow-lg shadow-blue-500/25"
                   : "glass text-slate-400 hover:text-slate-200"
               }`}
             >

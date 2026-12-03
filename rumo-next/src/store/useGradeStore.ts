@@ -182,6 +182,7 @@ export const useGradeStore = create<GradeState>()(
         set({ status: {}, basket: [], customNames: {}, planAhead: false, touched: false }),
     }),
     {
+      // Chave mantida do nome antigo ("Grade Inteligente") para preservar o progresso salvo.
       name: "grade-inteligente-next-v1",
       storage: createJSONStorage(() => localStorage),
       // hydrated fica fora do snapshot persistido.

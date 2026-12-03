@@ -1,4 +1,4 @@
-# Grade Inteligente Next
+# Rumo (Next.js)
 
 PWA em Next.js App Router para alunos de Engenharia de Software planejarem a matriz 37204.
 

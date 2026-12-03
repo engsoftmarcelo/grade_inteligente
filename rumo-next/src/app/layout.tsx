@@ -22,19 +22,19 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Grade Inteligente · Engenharia de Software",
+  title: "Rumo · Engenharia de Software",
   description:
     "Planeje sua grade de Engenharia de Software (PUC Minas, matriz 37204): veja o que está liberado, monte o próximo semestre e acompanhe seu caminho até o diploma.",
-  applicationName: "Grade Inteligente",
+  applicationName: "Rumo",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon.svg", apple: "/icon.svg" },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Grade ES",
+    title: "Rumo",
   },
   openGraph: {
-    title: "Grade Inteligente · Engenharia de Software",
+    title: "Rumo · Engenharia de Software",
     description:
       "Veja o que está liberado, monte o próximo semestre e acompanhe seu caminho até o diploma.",
     type: "website",

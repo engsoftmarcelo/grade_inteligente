@@ -102,7 +102,7 @@ function CourseCardInner({ subject, showAdd = false }: CourseCardProps) {
           openSheet(subject.id);
         }
       }}
-      className={`glass flex cursor-pointer select-none flex-col gap-2.5 rounded-2xl p-4 text-left transition-shadow hover:shadow-xl hover:shadow-violet-500/5 ${meta.card}`}
+      className={`glass flex cursor-pointer select-none flex-col gap-2.5 rounded-2xl p-4 text-left transition-shadow hover:shadow-xl hover:shadow-blue-500/5 ${meta.card}`}
     >
       {/* nome + emoji de status */}
       <div className="flex items-center gap-2.5">
@@ -121,8 +121,8 @@ function CourseCardInner({ subject, showAdd = false }: CourseCardProps) {
         >
           {info.kind === "studying" && (
             <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-60" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-sky-400" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-purple-400 opacity-60" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-purple-400" />
             </span>
           )}
           {meta.label}
@@ -158,7 +158,7 @@ function CourseCardInner({ subject, showAdd = false }: CourseCardProps) {
       <p className="text-[12.5px] leading-snug text-slate-400">
         {reason}
         {unlocks >= 4 && (
-          <span className="ml-1 inline-flex items-center gap-1 text-violet-300">
+          <span className="ml-1 inline-flex items-center gap-1 text-blue-300">
             · <Unlock className="inline h-3 w-3" aria-hidden="true" /> abre{" "}
             {plural(unlocks, "matéria", "matérias")}
           </span>
@@ -173,7 +173,7 @@ function CourseCardInner({ subject, showAdd = false }: CourseCardProps) {
           className={
             inBasket
               ? "glass mt-0.5 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[13px] font-bold text-slate-200 transition-colors hover:bg-white/10"
-              : "bg-brand-gradient mt-0.5 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[13px] font-bold text-white shadow-lg shadow-violet-500/25 transition-[filter] hover:brightness-110"
+              : "bg-brand-gradient mt-0.5 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[13px] font-bold text-white shadow-lg shadow-blue-500/25 transition-[filter] hover:brightness-110"
           }
         >
           {inBasket ? (

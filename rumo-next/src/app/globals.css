@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ------------------------------------------------------------------
-   Design tokens — dark "dev-first": slate profundo + acento violeta.
+   Design tokens — dark "dev-first": slate profundo + acento azul/teal (marca Rumo).
    As variáveis de fonte são injetadas pelo next/font no <html>.
    ------------------------------------------------------------------ */
 @theme inline {
@@ -9,8 +9,8 @@
   --font-mono: var(--font-jetbrains-mono), ui-monospace, "Cascadia Code", monospace;
 
   /* Acento da marca */
-  --color-brand: #8b5cf6;
-  --color-brand-soft: #c4b5fd;
+  --color-brand: #3b82f6;
+  --color-brand-soft: #93c5fd;
 }
 
 :root {
@@ -21,14 +21,14 @@ body {
   @apply bg-slate-950 font-sans text-slate-100 antialiased;
   /* Glows sutis atrás do glass — profundidade sem poluição visual */
   background-image:
-    radial-gradient(70% 50% at 15% -10%, rgba(139, 92, 246, 0.16), transparent 60%),
-    radial-gradient(55% 45% at 100% 0%, rgba(217, 70, 239, 0.1), transparent 55%),
-    radial-gradient(40% 35% at 50% 110%, rgba(99, 102, 241, 0.08), transparent 60%);
+    radial-gradient(70% 50% at 15% -10%, rgba(37, 99, 235, 0.18), transparent 60%),
+    radial-gradient(55% 45% at 100% 0%, rgba(20, 184, 166, 0.1), transparent 55%),
+    radial-gradient(40% 35% at 50% 110%, rgba(14, 165, 233, 0.08), transparent 60%);
   background-attachment: fixed;
 }
 
 ::selection {
-  background: rgba(139, 92, 246, 0.4);
+  background: rgba(59, 130, 246, 0.4);
 }
 
 :focus-visible {
@@ -52,12 +52,12 @@ body {
 
 /* Texto com o gradiente da marca (números de destaque, títulos) */
 .text-gradient {
-  @apply bg-gradient-to-r from-indigo-400 via-violet-400 to-fuchsia-400 bg-clip-text text-transparent;
+  @apply bg-gradient-to-r from-blue-400 via-sky-400 to-teal-300 bg-clip-text text-transparent;
 }
 
 /* Fundo gradiente da marca (CTAs primários) */
 .bg-brand-gradient {
-  @apply bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500;
+  @apply bg-gradient-to-br from-blue-600 via-sky-500 to-teal-500;
 }
 
 /* Esconde scrollbar nos carrosséis horizontais de chips */

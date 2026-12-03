@@ -24,9 +24,9 @@ export function ProgressRing({ pct, size = 150, strokeWidth = 13, className }: P
     <svg viewBox={`0 0 ${size} ${size}`} className={className} aria-hidden="true">
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#6366f1" />
-          <stop offset="50%" stopColor="#8b5cf6" />
-          <stop offset="100%" stopColor="#d946ef" />
+          <stop offset="0%" stopColor="#2563eb" />
+          <stop offset="50%" stopColor="#0ea5e9" />
+          <stop offset="100%" stopColor="#14b8a6" />
         </linearGradient>
       </defs>
       {/* trilho */}

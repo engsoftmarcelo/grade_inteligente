@@ -88,7 +88,7 @@ export function SemesterPlanner() {
         {/* switch visual */}
         <span
           aria-hidden="true"
-          className="relative h-6 w-10 flex-none rounded-full border border-white/15 bg-white/10 transition-colors peer-checked:border-transparent peer-checked:bg-violet-500 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-violet-400"
+          className="relative h-6 w-10 flex-none rounded-full border border-white/15 bg-white/10 transition-colors peer-checked:border-transparent peer-checked:bg-blue-500 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-blue-400"
         >
           <span
             className={`absolute top-[3px] h-4 w-4 rounded-full bg-white transition-all ${planAhead ? "left-[21px]" : "left-[3px] opacity-60"}`}
@@ -108,7 +108,7 @@ export function SemesterPlanner() {
             onClick={() => setLoad(l.id)}
             className={`rounded-xl border px-3 py-2 text-center text-[12.5px] font-bold transition-colors ${
               load === l.id
-                ? "border-violet-400/60 bg-violet-500/15 text-slate-100"
+                ? "border-blue-400/60 bg-blue-500/15 text-slate-100"
                 : "border-white/10 bg-white/5 text-slate-400 hover:text-slate-200"
             }`}
           >
@@ -140,7 +140,7 @@ export function SemesterPlanner() {
         <p className="mb-4 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-[12.5px] leading-relaxed text-slate-400">
           Escolhi/montei essas porque cabem em{" "}
           <b className="font-mono text-slate-200">{load}h</b>, destravam{" "}
-          <b className="font-mono text-violet-300">{planUnlocks}</b> caminhos no grafo e equilibram{" "}
+          <b className="font-mono text-blue-300">{planUnlocks}</b> caminhos no grafo e equilibram{" "}
           <b className="text-slate-200">{effortBalance.heavy}</b> pesadas,{" "}
           <b className="text-slate-200">{effortBalance.medium}</b> medias e{" "}
           <b className="text-slate-200">{effortBalance.light}</b> leves.
@@ -215,7 +215,7 @@ export function SemesterPlanner() {
                 : "Nada novo coube no seu ritmo atual"
             );
           }}
-          className="bg-brand-gradient inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-violet-500/25 hover:brightness-110"
+          className="bg-brand-gradient inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-500/25 hover:brightness-110"
         >
           <Sparkles className="h-4 w-4" aria-hidden="true" /> Sugerir matérias
         </motion.button>

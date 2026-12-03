@@ -1,5 +1,5 @@
 /* Service worker — cache estático versionado + fallback offline. */
-const VERSION = "gi-v3";
+const VERSION = "rumo-v1";
 const STATIC_ASSETS = [
   "./",
   "index.html",
