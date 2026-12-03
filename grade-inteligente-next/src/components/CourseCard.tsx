@@ -44,7 +44,15 @@ function CourseCardInner({ subject, showAdd = false }: CourseCardProps) {
 
   // Frase de contexto: por que está travada / o que falta / o que destrava.
   let reason: React.ReactNode = null;
-  if (info.kind === "blocked" && info.missing) {
+  if (info.kind === "blocked" && info.blockedCo?.length) {
+    reason = (
+      <>
+        Precisa cursar junto com{" "}
+        <b className="text-slate-200">{info.blockedCo.map(name).join(", ")}</b>, que ainda depende de{" "}
+        <b className="text-slate-200">{(info.missing ?? []).map(name).join(", ")}</b>
+      </>
+    );
+  } else if (info.kind === "blocked" && info.missing) {
     reason = (
       <>
         Falta fazer <b className="text-slate-200">{info.missing.map(name).join(", ")}</b>
@@ -182,7 +190,7 @@ function CourseCardInner({ subject, showAdd = false }: CourseCardProps) {
             </>
           ) : (
             <>
-              <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> semestre
+              <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" /> Puxar no semestre
             </>
           )}
         </motion.button>

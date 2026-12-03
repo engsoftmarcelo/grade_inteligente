@@ -109,7 +109,7 @@ export function MapView() {
       {/* Busca */}
       <div className="relative">
         <Search
-          className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+          className="pointer-events-none absolute left-4 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-500"
           aria-hidden="true"
         />
         <input
@@ -118,7 +118,7 @@ export function MapView() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar matéria, requisito ou trilha…"
           aria-label="Buscar matéria, requisito ou trilha"
-          className="glass w-full rounded-2xl py-3.5 pl-11 pr-4 text-[15px] outline-none transition-shadow focus:shadow-[0_0_0_3px_rgba(139,92,246,0.25)]"
+          className="glass w-full rounded-2xl py-3.5 pl-11 pr-4 text-[15px] outline-none transition-shadow focus:shadow-[0_0_0_3px_rgba(59,130,246,0.25)]"
         />
       </div>
 

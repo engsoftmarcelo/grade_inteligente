@@ -1,0 +1,233 @@
+import { describe, expect, it } from "vitest";
+import {
+  SUBJECTS,
+  SUBJECT_MAP,
+  TOTAL_HOURS,
+  canEnroll,
+  classify,
+  coreqBundle,
+  graduationForecast,
+  missingPrereqs,
+  nextUnlocks,
+  progress,
+  pruneBasket,
+  suggestSemester,
+  sumHours,
+  type StatusMap,
+} from "@/lib/curriculum";
+
+const subject = (id: string) => {
+  const s = SUBJECT_MAP.get(id);
+  if (!s) throw new Error(`disciplina desconhecida: ${id}`);
+  return s;
+};
+
+/** Progresso de quem fechou todos os períodos até `period`. */
+const doneUntil = (period: number): StatusMap =>
+  Object.fromEntries(SUBJECTS.filter((s) => s.period <= period).map((s) => [s.id, "done"]));
+
+describe("dados da matriz", () => {
+  it("toda referência de pré/correquisito aponta para uma disciplina existente", () => {
+    for (const s of SUBJECTS) {
+      for (const ref of [...s.prerequisites, ...s.corequisites]) {
+        expect(SUBJECT_MAP.has(ref), `${s.id} -> ${ref}`).toBe(true);
+      }
+    }
+  });
+
+  it("a carga total bate com a soma das disciplinas", () => {
+    expect(sumHours(SUBJECTS.map((s) => s.id))).toBe(TOTAL_HOURS);
+  });
+});
+
+describe("classify", () => {
+  it("respeita o que o aluno marcou", () => {
+    const st: StatusMap = { "introducao-a-algoritmos": "done" };
+    expect(classify(subject("introducao-a-algoritmos"), st, false, []).kind).toBe("done");
+  });
+
+  it("trava quando falta pré-requisito", () => {
+    const info = classify(subject("arquitetura-de-software"), {}, false, []);
+    expect(info.kind).toBe("blocked");
+    expect(info.missing?.length).toBeGreaterThan(0);
+  });
+
+  it("modo matrícula conta 'cursando' como aprovado", () => {
+    const s = subject("arquitetura-de-software");
+    const st: StatusMap = {};
+    for (const p of s.prerequisites) st[p] = "studying";
+    // Os pré-requisitos dos pré-requisitos também precisam estar ok.
+    for (const p of s.prerequisites) for (const pp of subject(p).prerequisites) st[pp] ??= "done";
+    expect(classify(s, st, false, []).kind).toBe("blocked");
+    const info = classify(s, st, true, []);
+    expect(canEnroll(info.kind)).toBe(true);
+    expect(info.assumed).toEqual(expect.arrayContaining(s.prerequisites));
+  });
+
+  it("pede para cursar junto quando o correquisito está liberado", () => {
+    const info = classify(
+      subject("trabalho-interdisciplinar-desenvolvimento-de-aplicacoes-web"),
+      {},
+      false,
+      []
+    );
+    expect(info.kind).toBe("together");
+    expect(info.missingCo).toContain("introducao-a-algoritmos");
+  });
+
+  it("trava quando o correquisito ainda depende de pré-requisito", () => {
+    // Gerência de Projetos não tem pré-requisito, mas precisa de Eng. de Requisitos junto,
+    // e Eng. de Requisitos depende de Fundamentos de ES.
+    const info = classify(subject("gerencia-de-projetos-de-software"), {}, false, []);
+    expect(info.kind).toBe("blocked");
+    expect(info.blockedCo).toEqual(["engenharia-de-requisitos-de-software"]);
+    expect(info.missing).toEqual(["fundamentos-de-engenharia-de-software"]);
+  });
+
+  it("libera de novo quando o pré-requisito do correquisito é cumprido", () => {
+    const st: StatusMap = { "fundamentos-de-engenharia-de-software": "done" };
+    for (const p of missingPrereqs(subject("engenharia-de-requisitos-de-software"), st, false)) st[p] = "done";
+    const info = classify(subject("gerencia-de-projetos-de-software"), st, false, []);
+    expect(info.kind).toBe("together");
+  });
+
+  it("nenhuma disciplina cursável pode puxar correquisito travado", () => {
+    for (const period of [0, 1, 2, 3, 4, 5, 6, 7]) {
+      const st = doneUntil(period);
+      for (const s of SUBJECTS) {
+        const info = classify(s, st, false, []);
+        if (!canEnroll(info.kind) || info.kind === "failed") continue;
+        for (const id of coreqBundle(s.id, st, new Set())) {
+          expect(missingPrereqs(subject(id), st, false), `${s.id} puxa ${id}`).toEqual([]);
+        }
+      }
+    }
+  });
+});
+
+describe("suggestSemester", () => {
+  it("respeita a carga escolhida", () => {
+    for (const load of [420, 565, 700]) {
+      const picked = suggestSemester(doneUntil(2), false, [], load);
+      expect(sumHours(picked)).toBeLessThanOrEqual(load);
+      expect(picked.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("só sugere disciplinas cursáveis e sem pré-requisito pendente", () => {
+    for (const period of [0, 1, 3, 5, 7]) {
+      const st = doneUntil(period);
+      for (const id of suggestSemester(st, false, [], 565)) {
+        expect(missingPrereqs(subject(id), st, false), id).toEqual([]);
+      }
+    }
+  });
+
+  it("prioriza reprovadas", () => {
+    const st: StatusMap = { ...doneUntil(2), "introducao-a-algoritmos": "failed" };
+    expect(suggestSemester(st, false, [], 565)[0]).toBe("introducao-a-algoritmos");
+  });
+
+  it("mantém o que já está no plano", () => {
+    const st = doneUntil(1);
+    const ready = SUBJECTS.find((s) => classify(s, st, false, []).kind === "ready")!;
+    expect(suggestSemester(st, false, [ready.id], 565)).toContain(ready.id);
+  });
+
+  it("seguir a sugestão sempre forma (sem travar)", () => {
+    const st: StatusMap = {};
+    let semesters = 0;
+    while (Object.keys(st).length < SUBJECTS.length && semesters < 20) {
+      const picked = suggestSemester(st, false, [], 565);
+      expect(picked.length, `semestre ${semesters + 1}`).toBeGreaterThan(0);
+      for (const id of picked) st[id] = "done";
+      semesters++;
+    }
+    expect(Object.keys(st).length).toBe(SUBJECTS.length);
+  });
+});
+
+describe("graduationForecast", () => {
+  const march = new Date("2026-03-15");
+
+  it("no ritmo Normal, a grade completa leva 8 semestres", () => {
+    expect(graduationForecast({}, 565, march)?.semesters).toBe(8);
+  });
+
+  it("acompanha o avanço período a período no ritmo Normal", () => {
+    for (const period of [1, 2, 3, 4, 5, 6, 7]) {
+      expect(graduationForecast(doneUntil(period), 565, march)?.semesters, `após ${period}º`).toBe(
+        8 - period
+      );
+    }
+  });
+
+  it("ritmo acelerado não fura a cadeia de pré-requisitos", () => {
+    expect(graduationForecast({}, 700, march)?.semesters).toBe(8);
+  });
+
+  it("ritmo leve leva mais tempo", () => {
+    expect(graduationForecast({}, 420, march)!.semesters).toBeGreaterThan(8);
+  });
+
+  it("conta o semestre atual quando há disciplinas em curso", () => {
+    const st: StatusMap = Object.fromEntries(
+      SUBJECTS.filter((s) => s.period === 1).map((s) => [s.id, "studying"])
+    );
+    expect(graduationForecast(st, 565, march)?.semesters).toBe(8);
+  });
+
+  it("calcula o rótulo do semestre", () => {
+    expect(graduationForecast(doneUntil(7), 565, march)?.label).toBe("2026/1");
+    expect(graduationForecast(doneUntil(6), 565, march)?.label).toBe("2026/2");
+    expect(graduationForecast(doneUntil(6), 565, new Date("2026-09-01"))?.label).toBe("2027/1");
+  });
+
+  it("retorna null quando o curso acabou", () => {
+    expect(graduationForecast(doneUntil(8), 565, march)).toBeNull();
+  });
+});
+
+describe("progress e nextUnlocks", () => {
+  it("calcula percentual por horas", () => {
+    const p = progress(doneUntil(8), false, []);
+    expect(p.pct).toBe(100);
+    expect(p.hoursLeft).toBe(0);
+    expect(progress({}, false, []).pct).toBe(0);
+  });
+
+  it("'quase lá' lista só pendentes com exatamente 1 pré-requisito faltando", () => {
+    const st = doneUntil(1);
+    for (const { subject: s, missingId } of nextUnlocks(st, false, 10)) {
+      expect(missingPrereqs(s, st, false)).toEqual([missingId]);
+    }
+  });
+});
+
+describe("pruneBasket", () => {
+  it("tira do plano o que ficou travado", () => {
+    const st = doneUntil(1);
+    const plan = suggestSemester(st, false, [], 565);
+    expect(pruneBasket(st, false, plan)).toEqual(plan);
+    // Desfazendo o 1º período, quase tudo do plano deixa de ser cursável.
+    const pruned = pruneBasket({}, false, plan);
+    for (const id of pruned) expect(classify(subject(id), {}, false, pruned).kind).toBe("ready");
+    expect(pruned.length).toBeLessThan(plan.length);
+  });
+
+  it("tira o que já foi feito ou está em curso", () => {
+    expect(pruneBasket({ "introducao-a-algoritmos": "done" }, false, ["introducao-a-algoritmos"])).toEqual([]);
+    expect(pruneBasket({ "introducao-a-algoritmos": "studying" }, false, ["introducao-a-algoritmos"])).toEqual([]);
+  });
+
+  it("tira a disciplina que perdeu o correquisito do plano", () => {
+    const ti = "trabalho-interdisciplinar-desenvolvimento-de-aplicacoes-web";
+    const bundle = coreqBundle(ti, {}, new Set());
+    expect(pruneBasket({}, false, bundle).sort()).toEqual([...bundle].sort());
+    expect(pruneBasket({}, false, bundle.filter((id) => id !== "introducao-a-algoritmos"))).not.toContain(ti);
+  });
+
+  it("ignora ids desconhecidos", () => {
+    expect(pruneBasket({}, false, ["nao-existe"])).toEqual([]);
+  });
+});

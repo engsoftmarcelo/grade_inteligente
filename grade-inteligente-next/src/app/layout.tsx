@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { SerwistProvider } from "@serwist/turbopack/react";
 import { Geist, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
 /**
  * Tipografia do design system:
@@ -43,7 +44,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#020617", // slate-950
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#edf2fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#020617" },
+  ],
   viewportFit: "cover",
   width: "device-width",
   initialScale: 1,
@@ -62,8 +66,14 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
+      data-theme="dark"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
+      <head>
+        {/* Aplica o tema salvo antes da pintura (evita piscar o tema errado). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col">
         {content}
       </body>

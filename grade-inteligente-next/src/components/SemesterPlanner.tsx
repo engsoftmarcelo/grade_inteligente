@@ -211,7 +211,7 @@ export function SemesterPlanner() {
             const nextUnlocks = next.basket.reduce((acc, id) => acc + downstreamCount(id), 0);
             toast(
               grew
-                ? `Sugeri ${next.basket.length} materias: ${nextHours}h e ${nextUnlocks} desbloqueios`
+                ? `Sugeri ${next.basket.length} matérias: ${nextHours}h e ${nextUnlocks} desbloqueios`
                 : "Nada novo coube no seu ritmo atual"
             );
           }}

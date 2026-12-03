@@ -12,15 +12,17 @@ import {
   Route,
   Settings2,
   Sparkles,
+  SunMoon,
   UserRound,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useSyncExternalStore } from "react";
 import { Dashboard } from "@/components/Dashboard";
 import { MapView } from "@/components/MapView";
 import { TrailsView } from "@/components/TrailsView";
 import { SemesterPlanner } from "@/components/SemesterPlanner";
 import { CourseSheet } from "@/components/CourseSheet";
 import { Toaster, toast } from "@/components/Toaster";
+import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { TOTAL_HOURS, idsByStatus, progress, sumHours } from "@/lib/curriculum";
 import { LOADS, useGradeStore } from "@/store/useGradeStore";
 import { useUiStore, type Tab } from "@/store/useUiStore";
@@ -37,6 +39,14 @@ const navItems: {
   { id: "perfil", label: "Perfil", icon: UserRound },
 ];
 
+const LOAD_HINTS: Record<number, string> = {
+  420: "Menos horas por semestre: sobra tempo para estágio ou trabalho, mas a formatura atrasa.",
+  565: "O ritmo da matriz oficial: os 8 períodos em 8 semestres.",
+  700: "Mais horas por semestre para tirar atraso. A cadeia de pré-requisitos ainda limita o ritmo.",
+};
+
+const subscribeNoop = () => () => {};
+
 function cx(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
 }
@@ -48,18 +58,15 @@ export function AppShell() {
   const basket = useGradeStore((s) => s.basket);
   const planAhead = useGradeStore((s) => s.planAhead);
   const load = useGradeStore((s) => s.load);
-  const [mounted, setMounted] = useState(false);
 
   const p = progress(status, planAhead, basket);
   const loadLabel = LOADS.find((item) => item.id === load)?.label ?? `${load}h`;
 
-  useEffect(() => {
-    const id = window.setTimeout(() => {
-      useGradeStore.setState({ hydrated: true });
-      setMounted(true);
-    }, 120);
-    return () => window.clearTimeout(id);
-  }, []);
+  // Só renderiza o app no cliente (o progresso vive no localStorage): no servidor e na
+  // hidratação do React mostra a tela de carregamento, sem mismatch.
+  const isClient = useSyncExternalStore(subscribeNoop, () => true, () => false);
+  const hydrated = useGradeStore((s) => s.hydrated);
+  const mounted = isClient && hydrated;
 
   if (!mounted) return <BootScreen />;
 
@@ -96,7 +103,7 @@ export function AppShell() {
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-5 sm:px-6 lg:grid-cols-[248px_1fr] lg:px-8 lg:py-7">
         <aside className="hidden lg:block">
           <div className="glass sticky top-24 rounded-3xl p-3">
-            <nav aria-label="Navegacao principal" className="flex flex-col gap-1">
+            <nav aria-label="Navegação principal" className="flex flex-col gap-1">
               {navItems.map((item) => (
                 <NavButton key={item.id} item={item} active={tab === item.id} onClick={setTab} />
               ))}
@@ -107,7 +114,7 @@ export function AppShell() {
                 O que fazer agora
               </div>
               <p className="text-[12.5px] leading-relaxed text-slate-300">
-                Priorize materias liberadas que destravam outras, sem passar da sua carga alvo.
+                Priorize matérias liberadas que destravam outras, sem passar da sua carga-alvo.
               </p>
             </div>
           </div>
@@ -169,7 +176,7 @@ function NavButton({
 function MobileNav({ current, onChange }: { current: Tab; onChange: (tab: Tab) => void }) {
   return (
     <nav
-      aria-label="Navegacao mobile"
+      aria-label="Navegação mobile"
       className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-slate-950/85 px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-2xl lg:hidden"
     >
       <div className="mx-auto grid max-w-lg grid-cols-5 gap-1">
@@ -249,23 +256,22 @@ function PlanView() {
             Leitura do plano
           </h2>
           <p className="text-sm leading-relaxed text-slate-400">
-            Voce tem{" "}
-            <b className="font-mono text-slate-100">{points} pontos</b> de progresso academico.
+            Você tem{" "}
+            <b className="font-mono text-slate-100">{points} pontos</b> de progresso acadêmico.
             O plano atual soma <b className="font-mono text-slate-100">{basketHours}h</b> de{" "}
-            <span className="font-mono">{load}h</span> disponiveis.
+            <span className="font-mono">{load}h</span> disponíveis.
           </p>
         </section>
         <section className="glass rounded-3xl p-5">
           <h2 className="mb-3 flex items-center gap-2 text-lg font-black tracking-tight">
             <Layers3 className="h-5 w-5 text-blue-300" aria-hidden={true} />
-            Modos inteligentes
+            Ritmos de carga
           </h2>
           <div className="grid gap-2">
-            {[
-              ["Seguro", "Prioriza semestres leves e menos gargalos."],
-              ["Normal", "Segue o ritmo medio da matriz oficial."],
-              ["Formando", "Foca em destravar TCC e fechar pendencias."],
-            ].map(([title, text]) => (
+            {LOADS.map((item) => [
+              `${item.label} · ${item.note}`,
+              LOAD_HINTS[item.id],
+            ]).map(([title, text]) => (
               <div key={title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
                 <b className="text-sm">{title}</b>
                 <p className="mt-1 text-xs leading-relaxed text-slate-500">{text}</p>
@@ -283,6 +289,8 @@ function ProfileView() {
   const status = useGradeStore((s) => s.status);
   const basket = useGradeStore((s) => s.basket);
   const customNames = useGradeStore((s) => s.customNames);
+  const planAhead = useGradeStore((s) => s.planAhead);
+  const load = useGradeStore((s) => s.load);
   const fillUntilPeriod = useGradeStore((s) => s.fillUntilPeriod);
   const importProfile = useGradeStore((s) => s.importProfile);
   const reset = useGradeStore((s) => s.reset);
@@ -297,17 +305,19 @@ function ProfileView() {
       status,
       basket,
       customNames,
+      planAhead,
+      load,
     }),
-    [status, basket, customNames]
+    [status, basket, customNames, planAhead, load]
   );
 
   return (
     <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
       <section className="glass rounded-3xl p-5 sm:p-6">
-        <h1 className="text-2xl font-black tracking-tight">Perfil academico</h1>
+        <h1 className="text-2xl font-black tracking-tight">Perfil acadêmico</h1>
         <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">
           Ajuste o ponto de partida, exporte seu progresso e mantenha o app leve para consulta
-          rapida no celular.
+          rápida no celular.
         </p>
 
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
@@ -326,11 +336,11 @@ function ProfileView() {
                 key={period}
                 onClick={() => {
                   fillUntilPeriod(period);
-                  toast(`Periodos ate o ${period}o marcados como aprovados`);
+                  toast(`Períodos até o ${period}º marcados como aprovados`);
                 }}
                 className="glass rounded-2xl px-4 py-3 text-sm font-bold text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
               >
-                Fechei ate o {period}o
+                Fechei até o {period}º
               </button>
             ))}
           </div>
@@ -338,6 +348,14 @@ function ProfileView() {
       </section>
 
       <aside className="space-y-4">
+        <section className="glass rounded-3xl p-5">
+          <h2 className="mb-3 flex items-center gap-2 text-lg font-black tracking-tight">
+            <SunMoon className="h-5 w-5 text-blue-300" aria-hidden={true} />
+            Aparência
+          </h2>
+          <ThemeSwitcher />
+        </section>
+
         <section className="glass rounded-3xl p-5">
           <h2 className="mb-3 flex items-center gap-2 text-lg font-black tracking-tight">
             <Download className="h-5 w-5 text-blue-300" aria-hidden={true} />
@@ -369,9 +387,9 @@ function ProfileView() {
                 if (!file) return;
                 try {
                   const payload = JSON.parse(await file.text());
-                  toast(importProfile(payload) ? "Perfil importado" : "Arquivo invalido");
+                  toast(importProfile(payload) ? "Perfil importado" : "Arquivo inválido");
                 } catch {
-                  toast("Nao consegui ler esse arquivo");
+                  toast("Não consegui ler esse arquivo");
                 } finally {
                   event.currentTarget.value = "";
                 }
