@@ -2,9 +2,9 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "grade",
-      "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "5050"],
+      "name": "rumo",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "grade-inteligente-next", "run", "dev", "--", "-p", "5050"],
       "port": 5050
     }
   ]
