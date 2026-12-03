@@ -106,6 +106,16 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
           toast(grew ? "Plano sugerido ✦" : "Nada novo coube no seu ritmo atual");
         },
       },
+      {
+        id: "cmd:timetable",
+        group: "Comandos",
+        label: "Montar minha grade horária",
+        hint: "horario.ics",
+        glyph: "◷",
+        glyphClass: "text-sky-300",
+        keywords: "horario turma subturma manha noite choque grade semanal",
+        run: () => setTab("horario"),
+      },
       ...(studying
         ? [
             {

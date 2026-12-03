@@ -5,7 +5,7 @@
 import { create } from "zustand";
 import type { TrailId } from "@/lib/types";
 
-export type Tab = "inicio" | "mapa" | "trilhas" | "plano" | "perfil";
+export type Tab = "inicio" | "mapa" | "trilhas" | "plano" | "horario" | "perfil";
 export type MapFilter = "all" | "ready" | "blocked" | "studying" | "done";
 
 interface UiState {

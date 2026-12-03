@@ -18,7 +18,7 @@ export function SectionHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <header className="mb-3 flex items-end justify-between gap-3">
+    <header className="mb-3 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         <p className="code-comment">{`// ${comment}`}</p>
         <h2 className="mt-0.5 flex items-center gap-2 text-lg font-bold tracking-tight">

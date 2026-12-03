@@ -218,7 +218,11 @@ export function CourseSheet() {
               </section>
 
               <section className="mt-4 grid gap-3 sm:grid-cols-2">
-                <InfoBlock title="Pré-requisitos" icon={GitBranch}>
+                <InfoBlock
+                  title="Pré-requisitos"
+                  icon={GitBranch}
+                  tag={subject.officialRequisites ? undefined : "estimado"}
+                >
                   {subject.prerequisites.length ? (
                     subject.prerequisites.map((id) => (
                       <Chip key={id} muted={status[id] !== "done"}>
@@ -239,6 +243,13 @@ export function CourseSheet() {
                   )}
                 </InfoBlock>
               </section>
+              {!subject.officialRequisites && (
+                <p className="mt-2 rounded-2xl border border-amber-400/20 bg-amber-500/[0.06] px-3.5 py-2.5 text-[12px] leading-relaxed text-amber-200/90">
+                  <span className="font-mono text-amber-300">{"// "}</span>O currículo é novo e a PUC
+                  Minas ainda não publicou os requisitos do {subject.period}º período. Estes são uma
+                  estimativa do Rumo pela sequência do curso; confira na matrícula.
+                </p>
+              )}
 
               <section className="mt-4 grid gap-3 sm:grid-cols-2">
                 <InfoBlock title="Trilhas" icon={Sparkles}>
@@ -351,9 +362,11 @@ export function CourseSheet() {
 function InfoBlock({
   title,
   icon: Icon,
+  tag,
   children,
 }: {
   title: string;
+  tag?: string;
   icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   children: React.ReactNode;
 }) {
@@ -362,6 +375,11 @@ function InfoBlock({
       <h3 className="mb-3 flex items-center gap-2 text-sm font-bold">
         <Icon className="h-4 w-4 text-blue-300" aria-hidden={true} />
         {title}
+        {tag && (
+          <span className="ml-auto rounded-md bg-amber-500/15 px-1.5 py-px font-mono text-[10.5px] font-bold text-amber-300">
+            {tag}
+          </span>
+        )}
       </h3>
       <div className="flex flex-wrap gap-2">{children}</div>
     </div>

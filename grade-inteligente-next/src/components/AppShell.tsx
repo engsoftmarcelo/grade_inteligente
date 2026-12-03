@@ -24,6 +24,7 @@ import { SemesterPlanner } from "@/components/SemesterPlanner";
 import { CourseSheet } from "@/components/CourseSheet";
 import { CommandPalette } from "@/components/CommandPalette";
 import { PlanYaml } from "@/components/PlanYaml";
+import { TimetableView } from "@/components/TimetableView";
 import { Toaster, toast } from "@/components/Toaster";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import {
@@ -33,6 +34,7 @@ import {
   progress,
   sumHours,
 } from "@/lib/curriculum";
+import { CURRICULUM } from "@/data/curriculum";
 import { TAB_FILES } from "@/lib/ui";
 import { LOADS, displayName, useGradeStore } from "@/store/useGradeStore";
 import { useUiStore, type Tab } from "@/store/useUiStore";
@@ -139,6 +141,7 @@ export function AppShell() {
               {tab === "mapa" && <MapView />}
               {tab === "trilhas" && <TrailsView />}
               {tab === "plano" && <PlanView />}
+              {tab === "horario" && <TimetableView />}
               {tab === "perfil" && <ProfileView />}
             </motion.div>
           </AnimatePresence>
@@ -328,7 +331,7 @@ function MobileNav({ current, onChange }: { current: Tab; onChange: (tab: Tab) =
       aria-label="Navegação mobile"
       className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-slate-950/85 px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-2xl lg:hidden"
     >
-      <div className="mx-auto grid max-w-lg grid-cols-5 gap-1">
+      <div className="mx-auto grid max-w-lg grid-cols-6 gap-0.5">
         {TABS.map((id) => {
           const meta = TAB_FILES[id];
           const active = current === id;
@@ -420,6 +423,8 @@ function ProfileView() {
   const customNames = useGradeStore((s) => s.customNames);
   const planAhead = useGradeStore((s) => s.planAhead);
   const load = useGradeStore((s) => s.load);
+  const shift = useGradeStore((s) => s.shift);
+  const sections = useGradeStore((s) => s.sections);
   const fillUntilPeriod = useGradeStore((s) => s.fillUntilPeriod);
   const importProfile = useGradeStore((s) => s.importProfile);
   const reset = useGradeStore((s) => s.reset);
@@ -436,8 +441,10 @@ function ProfileView() {
       customNames,
       planAhead,
       load,
+      shift,
+      sections,
     }),
-    [status, basket, customNames, planAhead, load]
+    [status, basket, customNames, planAhead, load, shift, sections]
   );
 
   return (
@@ -478,6 +485,32 @@ function ProfileView() {
       </section>
 
       <aside className="space-y-4">
+        <section className="glass rounded-3xl p-5">
+          <p className="code-comment">{"// fonte da grade"}</p>
+          <h2 className="mt-0.5 mb-3 text-lg font-black tracking-tight">PUC Minas · Eng. de Software</h2>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 font-mono text-[12px]">
+            <dt className="text-slate-500">campus</dt>
+            <dd className="text-slate-200">{CURRICULUM.campus}</dd>
+            <dt className="text-slate-500">turnos</dt>
+            <dd className="text-slate-200">{CURRICULUM.shifts.join(" · ").toLowerCase()} · 8 períodos</dd>
+            <dt className="text-slate-500">conferido</dt>
+            <dd className="text-slate-200">{CURRICULUM.updatedAt.split("-").reverse().join("/")}</dd>
+          </dl>
+          <p className="mt-3 text-[12px] leading-relaxed text-slate-400">
+            Nomes, cargas horárias e requisitos seguem o site oficial. O currículo é novo: a PUC só
+            publicou os requisitos até o {CURRICULUM.officialRequisitesUntilPeriod}º período; os
+            demais aparecem como <span className="font-mono text-amber-300">estimado</span>.
+          </p>
+          <a
+            href={CURRICULUM.sourceUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 inline-flex font-mono text-[12px] font-bold text-blue-300 hover:underline"
+          >
+            ↗ ver no site da PUC Minas
+          </a>
+        </section>
+
         <section className="glass rounded-3xl p-5">
           <h2 className="mb-3 flex items-center gap-2 text-lg font-black tracking-tight">
             <SunMoon className="h-5 w-5 text-blue-300" aria-hidden={true} />
