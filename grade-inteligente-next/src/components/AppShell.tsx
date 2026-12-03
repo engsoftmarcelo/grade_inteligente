@@ -33,10 +33,7 @@ import {
   progress,
   sumHours,
 } from "@/lib/curriculum";
-<<<<<<< HEAD
 import { CURRICULUM } from "@/data/curriculum";
-=======
->>>>>>> origin/main
 import { TAB_FILES } from "@/lib/ui";
 import { LOADS, displayName, useGradeStore } from "@/store/useGradeStore";
 import { useUiStore, type Tab } from "@/store/useUiStore";

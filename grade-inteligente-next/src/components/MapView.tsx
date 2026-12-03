@@ -15,10 +15,7 @@ import {
   chainSet,
   classify,
 } from "@/lib/curriculum";
-<<<<<<< HEAD
 import { CURRICULUM } from "@/data/curriculum";
-=======
->>>>>>> origin/main
 import { TRAIL_BRANCH, TRAIL_EMOJI } from "@/lib/ui";
 import type { Subject } from "@/lib/types";
 import { fold } from "@/lib/text";
@@ -220,7 +217,6 @@ export function MapView() {
                   P{period}
                 </span>
                 <span className="flex-none">
-<<<<<<< HEAD
                   <span className="block font-mono text-[11px] text-slate-500">
                     stage {period}
                     {period > CURRICULUM.officialRequisitesUntilPeriod && (
@@ -229,9 +225,6 @@ export function MapView() {
                       </span>
                     )}
                   </span>
-=======
-                  <span className="block font-mono text-[11px] text-slate-500">stage {period}</span>
->>>>>>> origin/main
                   <span className="block text-sm font-bold leading-tight">{period}º período</span>
                 </span>
                 <span className="h-1.5 min-w-10 flex-1 overflow-hidden rounded-full bg-white/10">
