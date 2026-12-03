@@ -13,12 +13,13 @@
 import { motion } from "framer-motion";
 import { CalendarPlus, Check, Unlock } from "lucide-react";
 import { memo } from "react";
-import { classify, canEnroll, downstreamCount, effortInfo, plural } from "@/lib/curriculum";
+import { classify, canEnroll, downstreamCount, effortInfo } from "@/lib/curriculum";
 import { KIND_META } from "@/lib/ui";
 import type { Subject } from "@/lib/types";
 import { displayName, useGradeStore } from "@/store/useGradeStore";
 import { useUiStore } from "@/store/useUiStore";
 import { toast } from "@/components/Toaster";
+import { StatusBadge } from "@/components/StatusBadge";
 
 interface CourseCardProps {
   subject: Subject;
@@ -71,14 +72,14 @@ function CourseCardInner({ subject, showAdd = false }: CourseCardProps) {
         <b className="text-slate-200">{info.assumed.map(name).join(", ")}</b> 🤞
       </>
     ) : (
-      <>Pré-requisitos cumpridos. Bora! ⚡</>
+      <>Pré-requisitos cumpridos. Bora!</>
     );
   } else if (info.kind === "studying") {
-    reason = <>Você está cursando agora 🎯</>;
+    reason = <>Em andamento neste semestre</>;
   } else if (info.kind === "failed") {
-    reason = <>Reprovada trava a cadeia — prioriza ela 💪</>;
+    reason = <>Reprovada trava a cadeia: priorize esta</>;
   } else if (info.kind === "done") {
-    reason = <>Concluída</>;
+    reason = <>Concluída ✓</>;
   }
 
   const handleAdd = (e: React.MouseEvent) => {
@@ -103,6 +104,7 @@ function CourseCardInner({ subject, showAdd = false }: CourseCardProps) {
       role="button"
       tabIndex={0}
       data-course-id={subject.id}
+      aria-label={`${name(subject.id)}: ${meta.label}`}
       onClick={() => openSheet(subject.id)}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -110,39 +112,31 @@ function CourseCardInner({ subject, showAdd = false }: CourseCardProps) {
           openSheet(subject.id);
         }
       }}
-      className={`glass flex cursor-pointer select-none flex-col gap-2.5 rounded-2xl p-4 text-left transition-shadow hover:shadow-xl hover:shadow-blue-500/5 ${meta.card}`}
+      className={`glass group relative flex cursor-pointer select-none flex-col gap-2.5 overflow-hidden rounded-2xl py-3.5 pl-5 pr-4 text-left transition-shadow hover:shadow-xl hover:shadow-blue-500/5 ${meta.card}`}
     >
-      {/* nome + emoji de status */}
-      <div className="flex items-center gap-2.5">
-        <span aria-hidden="true" className="text-lg leading-none">
-          {meta.emoji}
-        </span>
-        <span className="text-[15px] font-semibold leading-tight tracking-tight">
-          {name(subject.id)}
+      {/* trilho de status do job */}
+      <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-[3px] ${meta.solid}`} />
+
+      {/* linha do job: status · período · horas */}
+      <div className="flex items-center gap-2 font-mono text-[11px] text-slate-500">
+        <StatusBadge kind={info.kind} />
+        <span className="ml-auto flex-none">
+          P{subject.period} · {subject.hours}h
         </span>
       </div>
 
-      {/* metadados: badge + período + horas (mono) + esforço */}
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-slate-400">
+      <span className="text-[15px] font-semibold leading-snug tracking-tight">{name(subject.id)}</span>
+
+      {/* contexto do grafo */}
+      <p className="text-[12.5px] leading-snug text-slate-400">{reason}</p>
+
+      {/* rodapé: esforço + impacto no grafo */}
+      <div className="flex items-center gap-3 font-mono text-[11px] text-slate-500">
         <span
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${meta.badge}`}
-        >
-          {info.kind === "studying" && (
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-purple-400 opacity-60" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-purple-400" />
-            </span>
-          )}
-          {meta.label}
-        </span>
-        <span className="font-mono">{subject.period}º per.</span>
-        <span className="font-mono">{subject.hours}h</span>
-        {/* medidor de esforço: 5 pontos coloridos por faixa */}
-        <span
-          className="inline-flex items-center gap-1"
+          className="inline-flex items-center gap-1.5"
           title={`Puxada da disciplina: ${effort.label} (${effort.score}/5)`}
         >
-          <span className="inline-flex gap-[3px]">
+          <span className="inline-flex gap-[3px]" aria-hidden="true">
             {Array.from({ length: 5 }, (_, i) => (
               <i
                 key={i}
@@ -158,20 +152,15 @@ function CourseCardInner({ subject, showAdd = false }: CourseCardProps) {
               />
             ))}
           </span>
-          <span className="text-[11px] font-semibold">{effort.label}</span>
+          {effort.label.toLowerCase()}
         </span>
-      </div>
-
-      {/* contexto do grafo */}
-      <p className="text-[12.5px] leading-snug text-slate-400">
-        {reason}
-        {unlocks >= 4 && (
-          <span className="ml-1 inline-flex items-center gap-1 text-blue-300">
-            · <Unlock className="inline h-3 w-3" aria-hidden="true" /> abre{" "}
-            {plural(unlocks, "matéria", "matérias")}
+        {unlocks > 0 && (
+          <span className="inline-flex items-center gap-1 text-blue-300" title="Disciplinas que dependem desta">
+            <Unlock className="h-3 w-3" aria-hidden="true" />
+            abre {unlocks}
           </span>
         )}
-      </p>
+      </div>
 
       {/* CTA: entra/sai do plano do próximo semestre */}
       {showAdd && canEnroll(info.kind) && (
@@ -180,13 +169,13 @@ function CourseCardInner({ subject, showAdd = false }: CourseCardProps) {
           onClick={handleAdd}
           className={
             inBasket
-              ? "glass mt-0.5 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[13px] font-bold text-slate-200 transition-colors hover:bg-white/10"
+              ? "glass mt-0.5 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 font-mono text-[12.5px] font-bold text-slate-200 transition-colors hover:bg-white/10"
               : "bg-brand-gradient mt-0.5 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[13px] font-bold text-white shadow-lg shadow-blue-500/25 transition-[filter] hover:brightness-110"
           }
         >
           {inBasket ? (
             <>
-              <Check className="h-3.5 w-3.5" aria-hidden="true" /> no semestre
+              <Check className="h-3.5 w-3.5" aria-hidden="true" /> no plano.yml
             </>
           ) : (
             <>

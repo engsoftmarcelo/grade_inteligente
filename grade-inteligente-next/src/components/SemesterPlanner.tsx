@@ -59,11 +59,19 @@ export function SemesterPlanner() {
   return (
     <div className="glass rounded-3xl p-5 sm:p-6">
       <header className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-lg font-bold tracking-tight">📅 Meu próximo semestre</h2>
+        <div>
+          <p className="code-comment">{"// sprint do próximo semestre"}</p>
+          <h2 className="mt-0.5 flex items-center gap-2 text-lg font-bold tracking-tight">
+            <span aria-hidden="true" className="font-mono text-base text-rose-300">
+              ≡
+            </span>
+            Meu próximo semestre
+          </h2>
+        </div>
         {basket.length > 0 && (
           <button
             onClick={clearBasket}
-            className="rounded-full border border-white/10 px-3 py-1 text-[11px] font-bold text-slate-400 hover:text-slate-200"
+            className="rounded-lg border border-white/10 px-3 py-1 font-mono text-[11px] font-bold text-slate-400 hover:text-slate-200"
           >
             limpar
           </button>
@@ -132,7 +140,7 @@ export function SemesterPlanner() {
           <span className="font-mono">/ {load}h</span>
         </span>
         <span className={over ? "font-bold text-rose-400" : ""}>
-          {over ? "⚠️ semestre pesado" : plural(basket.length, "matéria", "matérias")}
+          {over ? "⚠ acima da carga" : plural(basket.length, "matéria", "matérias")}
         </span>
       </div>
 
@@ -142,7 +150,7 @@ export function SemesterPlanner() {
           <b className="font-mono text-slate-200">{load}h</b>, destravam{" "}
           <b className="font-mono text-blue-300">{planUnlocks}</b> caminhos no grafo e equilibram{" "}
           <b className="text-slate-200">{effortBalance.heavy}</b> pesadas,{" "}
-          <b className="text-slate-200">{effortBalance.medium}</b> medias e{" "}
+          <b className="text-slate-200">{effortBalance.medium}</b> médias e{" "}
           <b className="text-slate-200">{effortBalance.light}</b> leves.
         </p>
       )}
@@ -195,8 +203,8 @@ export function SemesterPlanner() {
         </div>
       ) : (
         <p className="mb-4 text-[13px] text-slate-400">
-          Toque em <b className="text-slate-200">+ semestre</b> nas matérias liberadas, ou peça
-          uma sugestão automática.
+          Toque em <b className="text-slate-200">Puxar no semestre</b> nas matérias liberadas, ou
+          peça uma sugestão automática (<span className="kbd">Ctrl</span> <span className="kbd">K</span>).
         </p>
       )}
 
