@@ -4,7 +4,7 @@
  * Casca do app no formato de uma IDE: barra de título com breadcrumb e paleta de comandos,
  * Explorer com os "arquivos" (abas), abas de editor, barra de status e navegação mobile.
  */
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   BookOpenCheck,
   Compass,
@@ -27,13 +27,9 @@ import { PlanSummary } from "@/components/PlanSummary";
 import { TimetableView } from "@/components/TimetableView";
 import { Toaster, toast } from "@/components/Toaster";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
-import {
-  SUBJECTS,
-  graduationForecast,
-  idsByStatus,
-  progress,
-  sumHours,
-} from "@/lib/curriculum";
+import { idsByStatus, progress, sumHours } from "@/lib/curriculum";
+import { DataFooter } from "@/components/DataFooter";
+import { Onboarding } from "@/components/Onboarding";
 import { CURRICULUM } from "@/data/curriculum";
 import { TAB_FILES } from "@/lib/ui";
 import { LOADS, displayName, useGradeStore } from "@/store/useGradeStore";
@@ -77,7 +73,8 @@ export function AppShell() {
   const file = TAB_FILES[tab];
 
   return (
-    <div className="min-h-dvh pb-24 text-slate-100 lg:pb-10">
+    <MotionConfig reducedMotion="user">
+    <div className="min-h-dvh pb-24 text-slate-100 lg:pb-8">
       <TitleBar />
 
       <div className="mx-auto grid max-w-7xl gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[232px_1fr] lg:px-8 lg:py-6">
@@ -145,15 +142,19 @@ export function AppShell() {
               {tab === "perfil" && <ProfileView />}
             </motion.div>
           </AnimatePresence>
+          <div className="mt-10">
+            <DataFooter />
+          </div>
         </main>
       </div>
 
-      <StatusBar />
       <MobileNav current={tab} onChange={setTab} />
       <CourseSheet />
       <CommandPalette />
+      <Onboarding />
       <Toaster />
     </div>
+    </MotionConfig>
   );
 }
 
@@ -182,8 +183,8 @@ function TitleBar() {
           </span>
           <span className="leading-tight">
             <b className="block text-[15px] font-black tracking-tight">rumo</b>
-            <span className="hidden font-mono text-[10.5px] text-slate-500 sm:block">
-              ~/eng-software/37204
+            <span className="hidden text-[11px] text-slate-500 sm:block">
+              Engenharia de Software · PUC Minas
             </span>
           </span>
         </button>
@@ -206,13 +207,13 @@ function TitleBar() {
 
         <div
           className="hidden flex-none items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 font-mono text-[12px] md:flex"
-          title="Progresso rumo ao diploma"
+          title="Carga horária do curso já concluída"
         >
           <span className="text-emerald-300" aria-hidden="true">
             ✓
           </span>
           <b className="text-slate-100">{p.pct}%</b>
-          <span className="text-slate-500">build</span>
+          <span className="text-slate-500">concluído</span>
         </div>
       </div>
     </header>
@@ -236,7 +237,7 @@ function Explorer({ current, onChange }: { current: Tab; onChange: (tab: Tab) =>
       ? `fechar o semestre quando saírem as notas (${studying.length} em curso)`
       : basket.length
         ? `revisar plano.md: ${basket.length} matérias, ${sumHours(basket)}h`
-        : "montar plano.md: Ctrl K → sugerir matérias";
+        : "montar o plano do próximo semestre";
 
   return (
     <div className="glass sticky top-[5rem] rounded-2xl p-2.5">
@@ -286,43 +287,6 @@ function Explorer({ current, onChange }: { current: Tab; onChange: (tab: Tab) =>
 }
 
 /* ------------------------------------------------------------------
-   Barra de status (desktop), como a do VS Code
-   ------------------------------------------------------------------ */
-function StatusBar() {
-  const status = useGradeStore((s) => s.status);
-  const load = useGradeStore((s) => s.load);
-  const setPaletteOpen = useUiStore((s) => s.setPaletteOpen);
-  const isMac = useIsMac();
-  const done = idsByStatus(status, "done").length;
-  const studying = idsByStatus(status, "studying").length;
-  const failed = idsByStatus(status, "failed").length;
-  const forecast = graduationForecast(status, load);
-  const nextPeriod = SUBJECTS.filter((s) => status[s.id] !== "done").reduce(
-    (min, s) => Math.min(min, s.period),
-    Infinity
-  );
-
-  return (
-    <footer
-      className="bg-brand-gradient fixed inset-x-0 bottom-0 z-40 hidden h-7 items-center gap-4 px-4 font-mono text-[11px] text-white/90 lg:flex"
-      aria-label="Barra de status"
-    >
-      <span className="font-semibold">⎇ main</span>
-      <span>{Number.isFinite(nextPeriod) ? `P${nextPeriod}` : "formado"}</span>
-      <span title="Aprovadas">✓ {done}</span>
-      <span title="Cursando">⟳ {studying}</span>
-      <span title="Para refazer">✗ {failed}</span>
-      <span className="ml-auto">{forecast ? `ETA ${forecast.label}` : "deploy ✓"}</span>
-      <span>{load}h/sem</span>
-      <span>pt-BR</span>
-      <button onClick={() => setPaletteOpen(true)} className="rounded px-1.5 hover:bg-white/15">
-        {isMac ? "⌘K" : "Ctrl K"}
-      </button>
-    </footer>
-  );
-}
-
-/* ------------------------------------------------------------------
    Navegação mobile
    ------------------------------------------------------------------ */
 function MobileNav({ current, onChange }: { current: Tab; onChange: (tab: Tab) => void }) {
@@ -341,7 +305,7 @@ function MobileNav({ current, onChange }: { current: Tab; onChange: (tab: Tab) =
               onClick={() => onChange(id)}
               aria-current={active ? "page" : undefined}
               className={cx(
-                "flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-bold transition-colors",
+                "flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-bold transition-colors max-[359px]:min-h-12",
                 active ? "bg-blue-500/15 text-slate-100" : "text-slate-500 hover:text-slate-200"
               )}
             >
@@ -354,7 +318,7 @@ function MobileNav({ current, onChange }: { current: Tab; onChange: (tab: Tab) =
               >
                 {meta.badge}
               </span>
-              {meta.label}
+              <span className="max-[359px]:sr-only">{meta.label}</span>
             </button>
           );
         })}
@@ -381,7 +345,7 @@ function BootScreen() {
             <span className="text-emerald-300">$</span> rumo init
           </p>
           <p className="text-slate-400">› carregando progresso salvo no navegador…</p>
-          <p className="caret text-slate-400">› montando pipeline da matriz 37204</p>
+          <p className="caret text-slate-400">› montando a grade de Engenharia de Software</p>
         </div>
       </div>
     </div>
@@ -425,6 +389,7 @@ function ProfileView() {
   const load = useGradeStore((s) => s.load);
   const shift = useGradeStore((s) => s.shift);
   const sections = useGradeStore((s) => s.sections);
+  const trail = useGradeStore((s) => s.trail);
   const fillUntilPeriod = useGradeStore((s) => s.fillUntilPeriod);
   const importProfile = useGradeStore((s) => s.importProfile);
   const reset = useGradeStore((s) => s.reset);
@@ -437,6 +402,7 @@ function ProfileView() {
       exportedAt: new Date().toISOString(),
       app: "rumo-next",
       status,
+      trail,
       basket,
       customNames,
       planAhead,
@@ -444,7 +410,7 @@ function ProfileView() {
       shift,
       sections,
     }),
-    [status, basket, customNames, planAhead, load, shift, sections]
+    [status, basket, customNames, planAhead, load, shift, sections, trail]
   );
 
   return (
@@ -464,23 +430,32 @@ function ProfileView() {
         </div>
 
         <div className="mt-6">
-          <h2 className="mb-3 text-sm font-black uppercase tracking-[0.16em] text-slate-500">
+          <h2 className="text-sm font-black uppercase tracking-[0.16em] text-slate-500">
             Atalhos de progresso
           </h2>
-          <div className="grid gap-2 sm:grid-cols-3">
-            {[1, 2, 4, 6, 8].map((period) => (
+          <p className="mb-3 mt-1 text-[13px] leading-relaxed text-slate-400">
+            Marca como aprovadas todas as matérias até o período escolhido. Depois ajuste as
+            exceções (reprovadas, optativas) na grade.
+          </p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((period) => (
               <button
                 key={period}
                 onClick={() => {
                   fillUntilPeriod(period);
-                  toast(`Períodos até o ${period}º marcados como aprovados`);
+                  toast(`Matérias até o ${period}º período marcadas como aprovadas`);
                 }}
-                className="glass rounded-2xl px-4 py-3 text-sm font-bold text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
+                className="glass rounded-2xl px-3 py-3 text-[13px] font-bold text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
               >
-                Fechei até o {period}º
+                Concluí até o {period}º
               </button>
             ))}
           </div>
+        </div>
+
+        <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-[13px] leading-relaxed text-slate-400">
+          <b className="text-slate-200">Seus dados ficam só neste navegador.</b> Nada é enviado para
+          servidor. Para usar em outro aparelho, exporte o perfil aqui e importe lá.
         </div>
       </section>
 
@@ -520,10 +495,14 @@ function ProfileView() {
         </section>
 
         <section className="glass rounded-3xl p-5">
-          <h2 className="mb-3 flex items-center gap-2 text-lg font-black tracking-tight">
+          <h2 className="flex items-center gap-2 text-lg font-black tracking-tight">
             <Download className="h-5 w-5 text-blue-300" aria-hidden={true} />
             Backup
           </h2>
+          <p className="mb-3 mt-1 text-[12.5px] leading-relaxed text-slate-400">
+            Leve seu progresso para outro celular ou computador: exporte um arquivo e importe no
+            outro aparelho.
+          </p>
           <div className="grid gap-2">
             <a
               href={`data:application/json;charset=utf-8,${encodeURIComponent(
@@ -567,12 +546,13 @@ function ProfileView() {
             Reset
           </h2>
           <p className="mb-3 text-sm leading-relaxed text-slate-400">
-            Limpa progresso e plano salvo neste navegador.
+            Apaga progresso, plano, horário e trilha salvos neste navegador. Não dá para desfazer.
           </p>
           <button
             onClick={() => {
+              if (!window.confirm("Apagar todo o seu progresso neste navegador? Não dá para desfazer.")) return;
               reset();
-              toast("Perfil limpo");
+              toast("Perfil apagado");
             }}
             className="w-full rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm font-bold text-rose-200 transition-colors hover:bg-rose-500/15"
           >

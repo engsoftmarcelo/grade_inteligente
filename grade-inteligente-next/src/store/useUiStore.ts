@@ -6,11 +6,14 @@ import { create } from "zustand";
 import type { TrailId } from "@/lib/types";
 
 export type Tab = "inicio" | "mapa" | "trilhas" | "plano" | "horario" | "perfil";
-export type MapFilter = "all" | "ready" | "blocked" | "studying" | "done";
+export type MapFilter = "all" | "ready" | "blocked" | "studying" | "done" | "offered";
+export type MapView = "cards" | "list";
 
 interface UiState {
   tab: Tab;
   mapFilter: MapFilter;
+  /** Grade em cards ou em lista compacta. */
+  mapView: MapView;
   query: string;
   /** Foco de trilha no mapa (combinável com o filtro de status). */
   trailFocus: TrailId | null;
@@ -25,6 +28,7 @@ interface UiState {
 
   setTab: (tab: Tab) => void;
   setMapFilter: (filter: MapFilter) => void;
+  setMapView: (view: MapView) => void;
   setQuery: (query: string) => void;
   focusTrail: (trail: TrailId | null) => void;
   focusChain: (id: string | null) => void;
@@ -40,6 +44,7 @@ interface UiState {
 export const useUiStore = create<UiState>((set) => ({
   tab: "inicio",
   mapFilter: "all",
+  mapView: "cards",
   query: "",
   trailFocus: null,
   chainFocus: null,
@@ -49,6 +54,7 @@ export const useUiStore = create<UiState>((set) => ({
 
   setTab: (tab) => set({ tab }),
   setMapFilter: (mapFilter) => set({ mapFilter }),
+  setMapView: (mapView) => set({ mapView }),
   setQuery: (query) => set({ query }),
   focusTrail: (trailFocus) =>
     set({ trailFocus, chainFocus: null, tab: trailFocus ? "mapa" : "trilhas", mapFilter: "all" }),

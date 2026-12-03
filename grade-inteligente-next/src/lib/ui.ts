@@ -1,20 +1,26 @@
 /**
  * Vocabulário visual do Rumo.
  *
- * O app fala a língua de quem estuda Engenharia de Software:
- * - cada disciplina é um "job" de CI (passed, running, failed, queued…);
- * - cada aba é um arquivo aberto numa IDE;
- * - cada trilha é uma branch.
+ * A estética é de IDE (abas como arquivos, comentários de código, mono nos números),
+ * mas o que o aluno lê é português claro: "aprovada", "cursando", "liberada".
  * As classes são strings completas (Tailwind não enxerga classes dinâmicas).
  */
+import {
+  BrainCircuit,
+  BriefcaseBusiness,
+  Cloud,
+  FlaskConical,
+  MonitorSmartphone,
+  Server,
+  Shapes,
+  type LucideIcon,
+} from "lucide-react";
 import type { SubjectKind, TrailId } from "@/lib/types";
 import type { Tab } from "@/store/useUiStore";
 
 export interface KindMeta {
   /** Rótulo em português (o que o aluno lê). */
   label: string;
-  /** Termo de CI equivalente (identidade visual). */
-  ci: string;
   /** Glifo do job. */
   glyph: string;
   /** Classes do badge (pílula de status). */
@@ -30,7 +36,6 @@ export interface KindMeta {
 export const KIND_META: Record<SubjectKind, KindMeta> = {
   done: {
     label: "Aprovada",
-    ci: "passed",
     glyph: "✓",
     badge: "bg-emerald-500/15 text-emerald-300",
     text: "text-emerald-300",
@@ -39,7 +44,6 @@ export const KIND_META: Record<SubjectKind, KindMeta> = {
   },
   studying: {
     label: "Cursando",
-    ci: "running",
     glyph: "⟳",
     badge: "bg-purple-500/15 text-purple-300",
     text: "text-purple-300",
@@ -47,8 +51,7 @@ export const KIND_META: Record<SubjectKind, KindMeta> = {
     card: "",
   },
   failed: {
-    label: "Refazer",
-    ci: "failed",
+    label: "A refazer",
     glyph: "✗",
     badge: "bg-rose-500/15 text-rose-300",
     text: "text-rose-300",
@@ -57,7 +60,6 @@ export const KIND_META: Record<SubjectKind, KindMeta> = {
   },
   ready: {
     label: "Liberada",
-    ci: "queued",
     glyph: "▶",
     badge: "bg-blue-500/20 text-blue-300",
     text: "text-blue-300",
@@ -66,7 +68,6 @@ export const KIND_META: Record<SubjectKind, KindMeta> = {
   },
   together: {
     label: "Puxa junto",
-    ci: "needs",
     glyph: "⇄",
     badge: "bg-amber-500/15 text-amber-300",
     text: "text-amber-300",
@@ -75,7 +76,6 @@ export const KIND_META: Record<SubjectKind, KindMeta> = {
   },
   blocked: {
     label: "Travada",
-    ci: "blocked",
     glyph: "⏸",
     badge: "bg-white/5 text-slate-400",
     text: "text-slate-500",
@@ -84,25 +84,15 @@ export const KIND_META: Record<SubjectKind, KindMeta> = {
   },
 };
 
-/** Cada trilha é uma branch de carreira. */
-export const TRAIL_BRANCH: Record<TrailId, string> = {
-  frontend: "feature/front-end",
-  backend: "feature/back-end",
-  "dados-ia": "feature/dados-ia",
-  "devops-sre": "infra/devops-sre",
-  "produto-ux": "feature/produto-ux",
-  "pesquisa-tcc": "research/tcc",
-  portfolio: "release/portfolio",
-};
-
-export const TRAIL_EMOJI: Record<TrailId, string> = {
-  frontend: "🎨",
-  backend: "⚙️",
-  "dados-ia": "🤖",
-  "devops-sre": "☁️",
-  "produto-ux": "🧩",
-  "pesquisa-tcc": "🔬",
-  portfolio: "🚀",
+/** Ícone de cada trilha de carreira. */
+export const TRAIL_ICON: Record<TrailId, LucideIcon> = {
+  frontend: MonitorSmartphone,
+  backend: Server,
+  "dados-ia": BrainCircuit,
+  "devops-sre": Cloud,
+  "produto-ux": Shapes,
+  "pesquisa-tcc": FlaskConical,
+  portfolio: BriefcaseBusiness,
 };
 
 /** Cada aba é um arquivo aberto na "IDE". */
@@ -131,14 +121,14 @@ export const TAB_FILES: Record<Tab, FileMeta> = {
     label: "Grade",
     badge: "{}",
     tone: "text-amber-300",
-    comment: "as 62 disciplinas da matriz 37204",
+    comment: "as 62 disciplinas do curso",
   },
   trilhas: {
     file: "trilhas.md",
     label: "Trilhas",
     badge: "#",
     tone: "text-purple-300",
-    comment: "branches de carreira",
+    comment: "caminhos de carreira",
   },
   plano: {
     file: "plano.md",

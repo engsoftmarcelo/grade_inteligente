@@ -9,7 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Rumo — Engenharia de Software PUC Minas",
     short_name: "Rumo",
     description:
-      "Planeje sua grade de Engenharia de Software (matriz 37204): veja o que está liberado, monte o próximo semestre e acompanhe seu caminho até o diploma.",
+      "Planeje sua grade de Engenharia de Software: veja o que está liberado, monte o próximo semestre e acompanhe seu caminho até o diploma.",
     lang: "pt-BR",
     start_url: "/",
     scope: "/",

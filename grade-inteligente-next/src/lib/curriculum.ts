@@ -4,7 +4,7 @@
  * o que mantém a regra de negócio testável e fora dos componentes.
  */
 import { CURRICULUM, SUBJECTS, TOTAL_HOURS } from "@/data/curriculum";
-import type { ClassifyInfo, Subject, SubjectStatus } from "@/lib/types";
+import type { ClassifyInfo, Subject, SubjectStatus, TrailId } from "@/lib/types";
 
 export type StatusMap = Record<string, SubjectStatus>;
 
@@ -127,6 +127,24 @@ export function classify(
   return { kind: "ready", assumed };
 }
 
+/**
+ * Período que o aluno cursa a seguir: o seguinte ao maior período com matéria aprovada
+ * ou em curso (calouro = 1º). Serve de janela para não empurrar matérias do 7º período
+ * para quem está começando só porque elas não têm pré-requisito.
+ */
+export function nextPeriod(status: StatusMap): number {
+  let max = 0;
+  for (const s of SUBJECTS) {
+    if (status[s.id] === "done" || status[s.id] === "studying") max = Math.max(max, s.period);
+  }
+  return Math.min(PERIODS[PERIODS.length - 1], max + 1);
+}
+
+/** Matéria de um período à frente da janela do aluno (mesmo que esteja liberada). */
+export function isAhead(subject: Subject, status: StatusMap): boolean {
+  return subject.period > nextPeriod(status);
+}
+
 /** Disciplina pode entrar no plano do próximo semestre? */
 export function canEnroll(kind: ClassifyInfo["kind"]): boolean {
   return kind === "ready" || kind === "together" || kind === "failed";
@@ -166,7 +184,9 @@ export function progress(status: StatusMap, planAhead: boolean, basket: string[]
     hoursDone,
     hoursLeft: Math.max(0, TOTAL_HOURS - hoursDone),
     studying: idsByStatus(status, "studying").length,
-    ready: SUBJECTS.filter((s) => canEnroll(classify(s, status, planAhead, basket).kind)).length,
+    ready: SUBJECTS.filter(
+      (s) => canEnroll(classify(s, status, planAhead, basket).kind) && !isAhead(s, status)
+    ).length,
   };
 }
 
@@ -246,39 +266,54 @@ export function coreqBundle(id: string, status: StatusMap, planned: Set<string>)
 }
 
 /**
- * Sugestão gulosa de semestre: reprovadas primeiro (travam a cadeia),
- * depois liberadas ordenadas por quantas disciplinas destravam.
+ * Sugestão gulosa de semestre: reprovadas primeiro (travam a cadeia), depois liberadas
+ * até o próximo período do aluno, ordenadas por quantas disciplinas destravam
+ * (com preferência pela trilha escolhida). Matérias de períodos à frente só entram
+ * se nada da janela couber.
  */
 export function suggestSemester(
   status: StatusMap,
   planAhead: boolean,
   basket: string[],
-  load: number
+  load: number,
+  trail: TrailId | null = null
 ): string[] {
   const planned = new Set([...basket, ...idsByStatus(status, "studying")]);
+  const window = nextPeriod(status);
   const failedFirst = SUBJECTS.filter((s) => status[s.id] === "failed" && !basket.includes(s.id));
   const enrollable = SUBJECTS.filter((s) => {
     const k = classify(s, status, planAhead, basket).kind;
     return (k === "ready" || k === "together") && !basket.includes(s.id);
-  }).sort((a, b) => downstreamCount(b.id) - downstreamCount(a.id) || a.period - b.period);
+  }).sort(
+    (a, b) =>
+      a.period - b.period ||
+      Number(trail !== null && b.trails.includes(trail)) - Number(trail !== null && a.trails.includes(trail)) ||
+      downstreamCount(b.id) - downstreamCount(a.id)
+  );
+  const inWindow = enrollable.filter((s) => s.period <= window);
+  const ahead = enrollable.filter((s) => s.period > window);
 
   const picked = [...basket];
   let hours = sumHours(picked);
-  for (const s of [...failedFirst, ...enrollable]) {
-    const add = coreqBundle(s.id, status, planned).filter((id) => !picked.includes(id));
-    // Nunca sugere um pacote com correquisito ainda travado por pré-requisito.
-    if (add.some((id) => id !== s.id && missingPrereqs(SUBJECT_MAP.get(id)!, status, planAhead).length)) {
-      continue;
-    }
-    const addHours = sumHours(add);
-    if (hours + addHours <= load) {
-      for (const id of add) {
-        picked.push(id);
-        planned.add(id);
+  const fill = (candidates: Subject[]) => {
+    for (const s of candidates) {
+      const add = coreqBundle(s.id, status, planned).filter((id) => !picked.includes(id));
+      // Nunca sugere um pacote com correquisito ainda travado por pré-requisito.
+      if (add.some((id) => id !== s.id && missingPrereqs(SUBJECT_MAP.get(id)!, status, planAhead).length)) {
+        continue;
       }
-      hours += addHours;
+      const addHours = sumHours(add);
+      if (hours + addHours <= load) {
+        for (const id of add) {
+          picked.push(id);
+          planned.add(id);
+        }
+        hours += addHours;
+      }
     }
-  }
+  };
+  fill([...failedFirst, ...inWindow]);
+  if (picked.length === basket.length) fill(ahead);
   return picked;
 }
 

@@ -4,7 +4,7 @@
  * Resumo do plano para levar à matrícula: lista objetiva com período, carga e esforço,
  * totais do semestre e atalhos para copiar a lista e montar o horário.
  */
-import { CalendarClock, ClipboardCopy } from "lucide-react";
+import { CalendarClock, ClipboardCopy, Printer } from "lucide-react";
 import { SUBJECT_MAP, effortInfo, plural, sumHours } from "@/lib/curriculum";
 import { toast } from "@/components/Toaster";
 import { displayName, useGradeStore } from "@/store/useGradeStore";
@@ -39,7 +39,7 @@ export function PlanSummary() {
   };
 
   return (
-    <section className="glass rounded-3xl p-5">
+    <section className="glass print-area rounded-3xl p-5">
       <p className="code-comment">{"// para levar à matrícula"}</p>
       <h2 className="mt-0.5 mb-3 text-lg font-bold tracking-tight">Resumo do semestre</h2>
 
@@ -86,7 +86,7 @@ export function PlanSummary() {
             </tfoot>
           </table>
 
-          <div className="mt-4 grid grid-cols-2 gap-2">
+          <div className="no-print mt-4 grid grid-cols-2 gap-2">
             <button
               onClick={copy}
               className="glass inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[12.5px] font-bold text-slate-200 transition-colors hover:bg-white/10"
@@ -94,8 +94,14 @@ export function PlanSummary() {
               <ClipboardCopy className="h-3.5 w-3.5" aria-hidden={true} /> Copiar lista
             </button>
             <button
+              onClick={() => window.print()}
+              className="glass inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[12.5px] font-bold text-slate-200 transition-colors hover:bg-white/10"
+            >
+              <Printer className="h-3.5 w-3.5" aria-hidden={true} /> Imprimir / PDF
+            </button>
+            <button
               onClick={() => setTab("horario")}
-              className="bg-brand-gradient inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[12.5px] font-bold text-white transition-[filter] hover:brightness-110"
+              className="bg-brand-gradient col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[12.5px] font-bold text-white transition-[filter] hover:brightness-110"
             >
               <CalendarClock className="h-3.5 w-3.5" aria-hidden={true} /> Montar horário
             </button>

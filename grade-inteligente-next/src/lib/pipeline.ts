@@ -3,7 +3,7 @@
  * - o curso como pipeline de CI (cada período é um estágio);
  * - uma cadeia de pré-requisitos como git graph (lanes e arestas).
  */
-import { PERIODS, SUBJECTS, SUBJECT_MAP, classify, sumHours, type StatusMap } from "@/lib/curriculum";
+import { PERIODS, SUBJECTS, SUBJECT_MAP, classify, nextPeriod, sumHours, type StatusMap } from "@/lib/curriculum";
 import type { SubjectKind } from "@/lib/types";
 
 /* ------------------------------------------------------------------
@@ -30,17 +30,18 @@ function emptyCounts(): Record<SubjectKind, number> {
 /**
  * Estado do estágio, do mais urgente para o menos:
  * tudo aprovado → passed; alguma reprovada → failed; alguma em curso → running;
- * alguma liberada → ready; senão, blocked.
+ * alguma liberada (e o período não está à frente do aluno) → ready; senão, blocked.
  */
-export function stageState(counts: Record<SubjectKind, number>, total: number): StageState {
+export function stageState(counts: Record<SubjectKind, number>, total: number, ahead = false): StageState {
   if (counts.done === total) return "passed";
   if (counts.failed > 0) return "failed";
   if (counts.studying > 0) return "running";
-  if (counts.ready + counts.together > 0) return "ready";
+  if (!ahead && counts.ready + counts.together > 0) return "ready";
   return "blocked";
 }
 
 export function pipelineStages(status: StatusMap, planAhead: boolean, basket: string[]): Stage[] {
+  const window = nextPeriod(status);
   return PERIODS.map((period) => {
     const subjects = SUBJECTS.filter((s) => s.period === period);
     const counts = emptyCounts();
@@ -49,7 +50,7 @@ export function pipelineStages(status: StatusMap, planAhead: boolean, basket: st
     const hoursDone = sumHours(subjects.filter((s) => status[s.id] === "done").map((s) => s.id));
     return {
       period,
-      state: stageState(counts, subjects.length),
+      state: stageState(counts, subjects.length, period > window),
       total: subjects.length,
       counts,
       hours,
@@ -59,9 +60,25 @@ export function pipelineStages(status: StatusMap, planAhead: boolean, basket: st
   });
 }
 
-export function jobCounts(status: StatusMap, planAhead: boolean, basket: string[]) {
-  const counts = emptyCounts();
-  for (const s of SUBJECTS) counts[classify(s, status, planAhead, basket).kind] += 1;
+export interface JobCounts {
+  done: number;
+  studying: number;
+  failed: number;
+  /** Liberadas até o próximo período do aluno. */
+  ready: number;
+  /** O resto: travadas por pré-requisito ou de períodos à frente. */
+  later: number;
+}
+
+export function jobCounts(status: StatusMap, planAhead: boolean, basket: string[]): JobCounts {
+  const window = nextPeriod(status);
+  const counts: JobCounts = { done: 0, studying: 0, failed: 0, ready: 0, later: 0 };
+  for (const s of SUBJECTS) {
+    const kind = classify(s, status, planAhead, basket).kind;
+    if (kind === "done" || kind === "studying" || kind === "failed") counts[kind] += 1;
+    else if ((kind === "ready" || kind === "together") && s.period <= window) counts.ready += 1;
+    else counts.later += 1;
+  }
   return counts;
 }
 

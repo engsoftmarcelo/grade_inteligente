@@ -8,7 +8,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { CornerDownLeft, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { SUBJECTS, classify, idsByStatus } from "@/lib/curriculum";
+import { PERIODS, SUBJECTS, classify, idsByStatus } from "@/lib/curriculum";
 import { fold } from "@/lib/text";
 import { setThemePref } from "@/lib/theme";
 import { KIND_META, TAB_FILES } from "@/lib/ui";
@@ -62,6 +62,9 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   const openSheet = useUiStore((s) => s.openSheet);
   const gotoReady = useUiStore((s) => s.gotoReady);
   const setReviewOpen = useUiStore((s) => s.setReviewOpen);
+  const markPeriodDone = useGradeStore((s) => s.markPeriodDone);
+  const clearFocus = useUiStore((s) => s.clearFocus);
+  const setMapFilter = useUiStore((s) => s.setMapFilter);
 
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
@@ -103,7 +106,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
         run: () => {
           const grew = suggest();
           setTab("plano");
-          toast(grew ? "Plano sugerido ✦" : "Nada novo coube no seu ritmo atual");
+          toast(grew ? "Plano sugerido" : "Nada novo coube no seu ritmo atual");
         },
       },
       {
@@ -133,6 +136,36 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
             },
           ]
         : []),
+      ...PERIODS.map((p) => ({
+        id: `cmd:goto:${p}`,
+        group: "Comandos" as const,
+        label: `Ir para o ${p}º período`,
+        hint: "grade.json",
+        glyph: "↳",
+        glyphClass: "text-amber-300",
+        keywords: `periodo ${p} p${p} ir`,
+        run: () => {
+          clearFocus();
+          setMapFilter("all");
+          setTab("mapa");
+          window.setTimeout(
+            () => document.getElementById(`stage-${p}`)?.scrollIntoView({ behavior: "smooth", block: "start" }),
+            260
+          );
+        },
+      })),
+      ...PERIODS.map((p) => ({
+        id: `cmd:mark:${p}`,
+        group: "Comandos" as const,
+        label: `Marcar o ${p}º período como aprovado`,
+        glyph: "✓",
+        glyphClass: "text-emerald-300",
+        keywords: `aprovado concluido passei periodo ${p} marcar`,
+        run: () => {
+          markPeriodDone(p);
+          toast(`${p}º período marcado como aprovado`);
+        },
+      })),
       ...(["light", "dark", "system"] as const).map((pref) => ({
         id: `cmd:theme:${pref}`,
         group: "Comandos" as const,
@@ -157,11 +190,25 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
       };
     });
     return [...files, ...commands, ...subjects];
-  }, [status, basket, planAhead, customNames, setTab, gotoReady, suggest, setReviewOpen, openSheet]);
+  }, [
+    status,
+    basket,
+    planAhead,
+    customNames,
+    setTab,
+    gotoReady,
+    suggest,
+    setReviewOpen,
+    openSheet,
+    markPeriodDone,
+    clearFocus,
+    setMapFilter,
+  ]);
 
   const results = useMemo(() => {
     const q = fold(query);
-    if (!q) return items.filter((i) => i.group !== "Disciplinas");
+    // Sem busca: arquivos e comandos principais (os de período aparecem ao digitar).
+    if (!q) return items.filter((i) => i.group !== "Disciplinas" && !/^cmd:(goto|mark):/.test(i.id));
     const words = q.split(/\s+/);
     const matches = items.filter((i) => {
       const hay = fold(`${i.label} ${i.hint ?? ""} ${i.keywords ?? ""}`);
@@ -330,7 +377,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
           <span>
             <span className="kbd">↵</span> abrir
           </span>
-          <span className="ml-auto">rumo · matriz 37204</span>
+          <span className="ml-auto">rumo · engenharia de software</span>
         </div>
       </motion.div>
     </motion.div>

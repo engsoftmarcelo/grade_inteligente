@@ -1,4 +1,4 @@
-// Dados da Matriz Curricular 37204 — Engenharia de Software, PUC Minas.
+// Dados da matriz curricular de Engenharia de Software, PUC Minas (Lourdes).
 // Nomes, cargas horárias e requisitos conferidos com o site oficial da PUC Minas (03/12/2026).
 // O site só publica requisitos até o 3º período (currículo novo); do 4º em diante, salvo
 // onde o site já informa, os requisitos são uma estimativa pela sequência do curso
@@ -9,7 +9,7 @@ import type { Curriculum } from "@/lib/types";
 export const CURRICULUM: Curriculum = {
   "source": "Site oficial da PUC Minas — Engenharia de Software, Campus Lourdes (grade atualizada em 03/12/2026)",
   "sourceUrl": "https://www.pucminas.br/campus/lourdes/ensino/graduacao/Paginas/Engenharia-de-Software.aspx",
-  "course": "Engenharia de Software - Matriz Curricular 37204",
+  "course": "Engenharia de Software - PUC Minas",
   "campus": "Lourdes (Praça da Liberdade)",
   "shifts": [
     "Manhã",

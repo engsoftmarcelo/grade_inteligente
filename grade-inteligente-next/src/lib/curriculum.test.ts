@@ -10,6 +10,7 @@ import {
   effortInfo,
   graduationForecast,
   missingPrereqs,
+  nextPeriod,
   nextUnlocks,
   progress,
   pruneBasket,
@@ -17,7 +18,7 @@ import {
   sumHours,
   type StatusMap,
 } from "@/lib/curriculum";
-import { buildGitGraph, pipelineStages, stageState } from "@/lib/pipeline";
+import { buildGitGraph, jobCounts, pipelineStages, stageState } from "@/lib/pipeline";
 
 const subject = (id: string) => {
   const s = SUBJECT_MAP.get(id);
@@ -335,5 +336,38 @@ describe("esforço (effortInfo)", () => {
       expect(score).toBeGreaterThanOrEqual(1);
       expect(score).toBeLessThanOrEqual(5);
     }
+  });
+});
+
+describe("janela de período", () => {
+  it("o próximo período é o seguinte ao maior período aprovado ou em curso", () => {
+    expect(nextPeriod({})).toBe(1);
+    expect(nextPeriod(doneUntil(2))).toBe(3);
+    expect(nextPeriod({ ...doneUntil(1), "estruturas-de-dados": "studying" })).toBe(4);
+    expect(nextPeriod(doneUntil(8))).toBe(8);
+  });
+
+  it("calouro não recebe sugestão de períodos à frente", () => {
+    for (const id of suggestSemester({}, false, [], 565)) {
+      expect(subject(id).period, id).toBe(1);
+    }
+    for (const id of suggestSemester(doneUntil(2), false, [], 700)) {
+      expect(subject(id).period, id).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it("o pipeline só marca como próxima a etapa da janela", () => {
+    const stages = pipelineStages({}, false, []);
+    expect(stages[0].state).toBe("ready");
+    expect(stages.slice(1).every((s) => s.state === "blocked")).toBe(true);
+    const jobs = jobCounts({}, false, []);
+    expect(jobs.ready).toBeGreaterThan(0);
+    expect(jobs.ready + jobs.later).toBe(SUBJECTS.length);
+  });
+
+  it("a trilha escolhida entra antes na sugestão", () => {
+    const st = doneUntil(4);
+    const withTrail = suggestSemester(st, false, [], 120, "dados-ia");
+    expect(withTrail.some((id) => subject(id).trails.includes("dados-ia"))).toBe(true);
   });
 });

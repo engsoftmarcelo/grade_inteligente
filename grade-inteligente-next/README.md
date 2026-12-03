@@ -1,6 +1,6 @@
 # Rumo (Next.js)
 
-PWA em Next.js App Router para alunos de Engenharia de Software planejarem a matriz 37204.
+PWA em Next.js App Router para alunos de Engenharia de Software planejarem o curso da PUC Minas.
 
 ## Stack
 

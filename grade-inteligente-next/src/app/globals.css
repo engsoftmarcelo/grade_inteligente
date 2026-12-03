@@ -38,7 +38,7 @@
   --color-slate-700: #cbd5e1;
   --color-slate-800: #e2e8f0;
   --color-slate-900: #f1f5f9;
-  --color-slate-950: #edf2fa;
+  --color-slate-950: #e8eef7;
   --color-blue-100: var(--color-blue-800);
   --color-blue-200: var(--color-blue-800);
   --color-blue-300: var(--color-blue-700);
@@ -84,8 +84,9 @@
 }
 
 :root[data-theme="light"] .glass {
-  background-color: rgba(255, 255, 255, 0.72);
-  border-color: rgba(15, 23, 42, 0.08);
+  background-color: rgba(255, 255, 255, 0.82);
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px -8px rgba(15, 23, 42, 0.12);
 }
 
 :root[data-theme="light"] .glass-strong {
@@ -158,7 +159,12 @@ body {
 
 /* Título de seção estilo comentário de código: "// liberadas pra você" */
 .code-comment {
-  @apply font-mono text-[12px] font-medium text-slate-500;
+  @apply font-mono text-[12px] font-medium;
+  /* Contraste ≥ 4,5:1 sobre o fundo escuro (slate-500 ficava no limite). */
+  color: #8391a7;
+}
+:root[data-theme="light"] .code-comment {
+  color: var(--color-slate-500);
 }
 
 /* Barra de rolagem fina, como no editor */
@@ -200,5 +206,45 @@ body {
   .caret::after,
   .spin-slow {
     animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Impressão: só o bloco marcado com .print-area sai no papel/PDF,
+   em fundo branco e texto escuro, independente do tema.
+   ------------------------------------------------------------------ */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body {
+    background: #fff !important;
+    color: #0f172a !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+    color: #0f172a !important;
+    background: transparent !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    -webkit-text-fill-color: #0f172a;
+  }
+  .print-area {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    backdrop-filter: none !important;
+  }
+  .print-area .no-print,
+  .print-area .no-print * {
+    display: none !important;
+  }
+  .print-area .print-block {
+    border: 1px solid #94a3b8 !important;
   }
 }

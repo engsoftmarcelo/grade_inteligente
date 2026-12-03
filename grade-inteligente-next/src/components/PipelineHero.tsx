@@ -1,13 +1,15 @@
 "use client";
 
 /**
- * O curso como um pipeline de CI/CD: cada período é um estágio, cada disciplina um job,
- * e o diploma é o deploy em produção. Clicar num estágio abre aquele período na grade.
+ * O curso como um pipeline: cada período é uma etapa e a formatura é a última.
+ * Clicar numa etapa abre aquele período na grade. A estética lembra um CI, mas
+ * os rótulos são em português claro.
  */
 import { motion } from "framer-motion";
-import { Rocket } from "lucide-react";
-import { graduationForecast, plural, progress } from "@/lib/curriculum";
-import { jobCounts, pipelineStages, type StageState } from "@/lib/pipeline";
+import { GraduationCap } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { graduationForecast, nextPeriod, plural, progress } from "@/lib/curriculum";
+import { jobCounts, pipelineStages, type JobCounts, type StageState } from "@/lib/pipeline";
 import { KIND_META } from "@/lib/ui";
 import { LOADS, useGradeStore } from "@/store/useGradeStore";
 import { useUiStore } from "@/store/useUiStore";
@@ -17,18 +19,26 @@ const STAGE_STYLE: Record<StageState, { glyph: string; ring: string; text: strin
     glyph: "✓",
     ring: "border-emerald-400/70 bg-emerald-500/15",
     text: "text-emerald-300",
-    label: "passed",
+    label: "concluído",
   },
-  failed: { glyph: "✗", ring: "border-rose-400/70 bg-rose-500/15", text: "text-rose-300", label: "failed" },
+  failed: { glyph: "✗", ring: "border-rose-400/70 bg-rose-500/15", text: "text-rose-300", label: "com matéria a refazer" },
   running: {
     glyph: "⟳",
     ring: "border-purple-400/70 bg-purple-500/15",
     text: "text-purple-300",
-    label: "running",
+    label: "em curso",
   },
-  ready: { glyph: "▶", ring: "border-blue-400/70 bg-blue-500/15", text: "text-blue-300", label: "ready" },
-  blocked: { glyph: "⏸", ring: "border-white/15 bg-white/[0.03]", text: "text-slate-500", label: "pending" },
+  ready: { glyph: "▶", ring: "border-blue-400/70 bg-blue-500/15", text: "text-blue-300", label: "próximo" },
+  blocked: { glyph: "·", ring: "border-white/15 bg-white/[0.03]", text: "text-slate-500", label: "futuro" },
 };
+
+const COUNTERS: { key: keyof JobCounts; label: string; glyph: string; text: string }[] = [
+  { key: "done", label: "aprovadas", glyph: KIND_META.done.glyph, text: KIND_META.done.text },
+  { key: "studying", label: "cursando", glyph: KIND_META.studying.glyph, text: KIND_META.studying.text },
+  { key: "failed", label: "a refazer", glyph: KIND_META.failed.glyph, text: KIND_META.failed.text },
+  { key: "ready", label: "liberadas", glyph: KIND_META.ready.glyph, text: KIND_META.ready.text },
+  { key: "later", label: "futuras", glyph: "·", text: "text-slate-500" },
+];
 
 export function PipelineHero() {
   const status = useGradeStore((s) => s.status);
@@ -45,24 +55,35 @@ export function PipelineHero() {
   const forecast = graduationForecast(status, load);
   const loadLabel = LOADS.find((l) => l.id === load)?.label ?? `${load}h`;
   const deployed = p.pct >= 100;
+  const current = nextPeriod(status);
+  const stagesRef = useRef<HTMLDivElement>(null);
+
+  // No celular a linha de etapas rola: deixa a etapa atual à vista.
+  useEffect(() => {
+    const box = stagesRef.current;
+    const node = box?.querySelector<HTMLElement>(`[data-period="${current}"]`);
+    if (box && node && box.scrollWidth > box.clientWidth) {
+      box.scrollLeft = Math.max(0, node.offsetLeft - box.clientWidth / 2 + node.offsetWidth / 2);
+    }
+  }, [current]);
 
   const run = deployed
-    ? { label: "deployed", glyph: "✓", cls: "bg-emerald-500/15 text-emerald-300" }
+    ? { label: "curso concluído", glyph: "✓", cls: "bg-emerald-500/15 text-emerald-300" }
     : jobs.failed
-      ? { label: "failing", glyph: "✗", cls: "bg-rose-500/15 text-rose-300" }
+      ? { label: plural(jobs.failed, "matéria a refazer", "matérias a refazer"), glyph: "✗", cls: "bg-rose-500/15 text-rose-300" }
       : jobs.studying
-        ? { label: "running", glyph: "⟳", cls: "bg-purple-500/15 text-purple-300" }
-        : { label: "pending", glyph: "●", cls: "bg-blue-500/15 text-blue-300" };
+        ? { label: "semestre em curso", glyph: "⟳", cls: "bg-purple-500/15 text-purple-300" }
+        : { label: p.pct > 0 ? "em andamento" : "começando", glyph: "●", cls: "bg-blue-500/15 text-blue-300" };
 
   const headline = deployed
-    ? "deploy feito: curso completo! 🎉"
+    ? "curso completo, parabéns!"
     : p.pct >= 75
-      ? "reta final, formando 🏁"
+      ? "reta final"
       : p.pct >= 40
-        ? "build passando, segue o ritmo 🔥"
+        ? "mais da metade do caminho"
         : p.pct > 0
-          ? "sua jornada começou 🚀"
-          : "bora rodar o primeiro build 🚀";
+          ? `próxima etapa: ${current}º período`
+          : "seu caminho começa no 1º período";
 
   const openStage = (period: number) => {
     clearFocus();
@@ -88,9 +109,9 @@ export function PipelineHero() {
 
       {/* cabeçalho do run */}
       <header className="relative flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/10 px-5 py-3.5 sm:px-6">
-        <span className="font-mono text-[12px] text-slate-500">pipeline</span>
-        <h1 id="pipeline-title" className="font-mono text-[13px] font-bold text-slate-100">
-          engenharia-de-software <span className="text-slate-500">#37204</span>
+        <h1 id="pipeline-title" className="text-[14px] font-bold text-slate-100">
+          Engenharia de Software{" "}
+          <span className="font-mono text-[12px] font-medium text-slate-500">· PUC Minas</span>
         </h1>
         <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 font-mono text-[11px] font-bold ${run.cls}`}>
           <span aria-hidden="true" className={run.label === "running" ? "spin-slow" : undefined}>
@@ -99,7 +120,7 @@ export function PipelineHero() {
           {run.label}
         </span>
         <span className="ml-auto font-mono text-[11px] text-slate-500">
-          ⎇ main · {loadLabel.toLowerCase()} {load}h/sem
+          ritmo {loadLabel.toLowerCase()} · {load}h/sem
         </span>
       </header>
 
@@ -110,14 +131,14 @@ export function PipelineHero() {
             {p.pct}%
           </span>
           <span className="pb-2 text-sm text-slate-400">
-            do build rumo ao diploma ·{" "}
+            do curso concluído ·{" "}
             <b className="font-mono text-slate-200">{p.hoursLeft.toLocaleString("pt-BR")}h</b> restantes
           </span>
         </div>
 
-        {/* estágios */}
-        <div className="thin-scroll -mx-5 mt-5 overflow-x-auto px-5 pb-2 sm:-mx-6 sm:px-6">
-          <ol className="flex min-w-[640px] items-start" aria-label="Estágios do pipeline">
+        {/* etapas */}
+        <div ref={stagesRef} className="thin-scroll -mx-5 mt-5 overflow-x-auto px-5 pb-2 sm:-mx-6 sm:px-6">
+          <ol className="flex min-w-[560px] items-start" aria-label="Períodos do curso">
             {stages.map((stage, index) => {
               const style = STAGE_STYLE[stage.state];
               const nextPassed = stage.state === "passed";
@@ -126,18 +147,22 @@ export function PipelineHero() {
                   <button
                     type="button"
                     onClick={() => openStage(stage.period)}
-                    className="group flex w-14 flex-none flex-col items-center gap-1.5"
+                    data-period={stage.period}
+                    className="group flex w-12 flex-none flex-col items-center gap-1.5 sm:w-14"
                     aria-label={`${stage.period}º período: ${style.label}, ${stage.counts.done} de ${stage.total} aprovadas`}
+                    title={`${stage.period}º período · ${style.label}`}
                   >
                     <motion.span
                       initial={{ scale: 0.6, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
                       transition={{ delay: 0.05 * index, type: "spring", stiffness: 380, damping: 22 }}
-                      className={`grid h-11 w-11 place-items-center rounded-xl border-2 font-mono text-base font-bold transition-transform group-hover:-translate-y-0.5 ${style.ring} ${style.text}`}
+                      className={`grid h-10 w-10 place-items-center rounded-xl border-2 font-mono text-base font-bold transition-transform group-hover:-translate-y-0.5 sm:h-11 sm:w-11 ${style.ring} ${style.text} ${
+                        stage.period === current && !deployed ? "ring-2 ring-blue-400/40 ring-offset-2 ring-offset-transparent" : ""
+                      }`}
                     >
                       <span className={stage.state === "running" ? "spin-slow" : undefined}>{style.glyph}</span>
                     </motion.span>
-                    <span className="font-mono text-[11px] font-bold text-slate-300">P{stage.period}</span>
+                    <span className="font-mono text-[11px] font-bold text-slate-300">{stage.period}º</span>
                     <span className="font-mono text-[10px] text-slate-500">
                       {stage.counts.done}/{stage.total}
                     </span>
@@ -154,17 +179,17 @@ export function PipelineHero() {
                 </li>
               );
             })}
-            {/* deploy final */}
+            {/* formatura */}
             <li className="flex w-16 flex-none flex-col items-center gap-1.5">
               <span
-                className={`grid h-11 w-11 place-items-center rounded-xl border-2 ${
+                className={`grid h-10 w-10 place-items-center rounded-xl border-2 sm:h-11 sm:w-11 ${
                   deployed ? "bg-brand-gradient border-transparent text-white" : "border-dashed border-white/20 text-slate-500"
                 }`}
               >
-                <Rocket className="h-5 w-5" aria-hidden="true" />
+                <GraduationCap className="h-5 w-5" aria-hidden="true" />
               </span>
-              <span className="font-mono text-[11px] font-bold text-slate-300">deploy</span>
-              <span className="font-mono text-[10px] text-blue-300">{forecast ? forecast.label : "🎓"}</span>
+              <span className="text-[11px] font-bold text-slate-300">Formatura</span>
+              <span className="font-mono text-[10px] text-blue-300">{forecast ? forecast.label : "✓"}</span>
             </li>
           </ol>
         </div>
@@ -181,22 +206,20 @@ export function PipelineHero() {
 
         {/* contadores de jobs */}
         <ul className="mt-4 flex flex-wrap gap-2 font-mono text-[12px]" aria-label="Disciplinas por status">
-          {(["done", "studying", "failed", "ready", "blocked"] as const).map((kind) => {
-            const meta = KIND_META[kind];
-            const count = kind === "ready" ? jobs.ready + jobs.together : jobs[kind];
+          {COUNTERS.map(({ key, label, glyph, text }) => {
+            const count = jobs[key];
             return (
               <li
-                key={kind}
+                key={key}
                 className={`inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 ${
                   count ? "" : "opacity-50"
                 }`}
-                title={meta.label}
               >
-                <span className={meta.text} aria-hidden="true">
-                  {meta.glyph}
+                <span className={text} aria-hidden="true">
+                  {glyph}
                 </span>
                 <b className="text-slate-100">{count}</b>
-                <span className="text-slate-500">{meta.ci}</span>
+                <span className="text-slate-500">{label}</span>
               </li>
             );
           })}
@@ -204,7 +227,7 @@ export function PipelineHero() {
 
         {forecast && (
           <p className="mt-4 text-[13px] text-slate-400">
-            <span className="font-mono text-slate-500">ETA</span> no ritmo{" "}
+            <span className="font-semibold text-slate-300">Previsão:</span> no ritmo{" "}
             <b className="text-slate-200">{loadLabel}</b> ({load}h/sem): mais{" "}
             {plural(forecast.semesters, "semestre", "semestres")}, formatura por volta de{" "}
             <b className="font-mono text-blue-300">{forecast.label}</b>.
