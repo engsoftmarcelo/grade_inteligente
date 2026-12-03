@@ -2,7 +2,8 @@
 // Nomes, cargas horárias e requisitos conferidos com o site oficial da PUC Minas (03/12/2026).
 // O site só publica requisitos até o 3º período (currículo novo); do 4º em diante, salvo
 // onde o site já informa, os requisitos são uma estimativa pela sequência do curso
-// (`officialRequisites: false`). Trilhas, skills e esforço são curadoria do Rumo.
+// (`officialRequisites: false`). Trilhas e skills são curadoria do Rumo; o esforço é
+// calculado em @/lib/curriculum (effortInfo) a partir da carga horária e da natureza da matéria.
 import type { Curriculum } from "@/lib/types";
 
 export const CURRICULUM: Curriculum = {
@@ -68,7 +69,6 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [
         "Base de matemática e lógica"
       ],
-      "effortScore": 5,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": true
@@ -91,7 +91,6 @@ export const CURRICULUM: Curriculum = {
         "Demonstrações"
       ],
       "recommendedPrerequisites": [],
-      "effortScore": 3,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": true
@@ -118,7 +117,6 @@ export const CURRICULUM: Curriculum = {
         "HTML/CSS básico",
         "Git básico"
       ],
-      "effortScore": 2,
       "deliverable": "Aplicação ou protótipo funcional",
       "projectLine": false,
       "officialRequisites": true
@@ -144,7 +142,6 @@ export const CURRICULUM: Curriculum = {
         "HTML/CSS básico",
         "Git básico"
       ],
-      "effortScore": 3,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": true
@@ -158,9 +155,7 @@ export const CURRICULUM: Curriculum = {
       "corequisites": [],
       "aliases": [],
       "description": "História da computação e principais linguagens de programação. Banco de dados. Representação de dados, sistemas de numeração, álgebra booleana, portas lógicas e circuitos combinacionais. Iniciação à Ciência de Dados e Inteligência Artificial, Sistemas Computacionais, Sistemas de Informação, Engenharia de Software e Jogos Digitais. Computação Verde. Tendências tecnológicas emergentes.",
-      "trails": [
-        "backend"
-      ],
+      "trails": [],
       "skills": [
         "Fundamentos de computação",
         "Álgebra booleana",
@@ -171,7 +166,6 @@ export const CURRICULUM: Curriculum = {
         "Noções de HTTP e terminal",
         "Noções de modelagem de dados"
       ],
-      "effortScore": 3,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": true
@@ -191,7 +185,6 @@ export const CURRICULUM: Curriculum = {
         "Argumentação"
       ],
       "recommendedPrerequisites": [],
-      "effortScore": 1,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": true
@@ -223,7 +216,6 @@ export const CURRICULUM: Curriculum = {
         "Organização de projeto em equipe",
         "Portfólio atualizado"
       ],
-      "effortScore": 3,
       "deliverable": "Entrega de projeto integrador para portfólio",
       "projectLine": true,
       "officialRequisites": true
@@ -248,7 +240,6 @@ export const CURRICULUM: Curriculum = {
         "Desempenho"
       ],
       "recommendedPrerequisites": [],
-      "effortScore": 1,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": true
@@ -279,7 +270,6 @@ export const CURRICULUM: Curriculum = {
         "HTML/CSS básico",
         "Git básico"
       ],
-      "effortScore": 4,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": true
@@ -304,7 +294,6 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [
         "Base de matemática e lógica"
       ],
-      "effortScore": 5,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": true
@@ -340,7 +329,6 @@ export const CURRICULUM: Curriculum = {
         "Noções de HTTP e terminal",
         "Noções de modelagem de dados"
       ],
-      "effortScore": 5,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": true
@@ -368,7 +356,6 @@ export const CURRICULUM: Curriculum = {
         "HTML/CSS básico",
         "Git básico"
       ],
-      "effortScore": 5,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": true
@@ -390,7 +377,6 @@ export const CURRICULUM: Curriculum = {
         "Escrita científica"
       ],
       "recommendedPrerequisites": [],
-      "effortScore": 1,
       "deliverable": "Estudo, relatório técnico ou análise empírica",
       "projectLine": false,
       "officialRequisites": true
@@ -410,7 +396,6 @@ export const CURRICULUM: Curriculum = {
         "Impacto social"
       ],
       "recommendedPrerequisites": [],
-      "effortScore": 3,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": true
@@ -445,7 +430,6 @@ export const CURRICULUM: Curriculum = {
         "Noções de modelagem de dados",
         "Organização de projeto em equipe"
       ],
-      "effortScore": 3,
       "deliverable": "Entrega de projeto integrador para portfólio",
       "projectLine": true,
       "officialRequisites": true
@@ -473,7 +457,6 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [
         "Base de matemática e lógica"
       ],
-      "effortScore": 5,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": true
@@ -500,7 +483,6 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [
         "Base de matemática e lógica"
       ],
-      "effortScore": 5,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": true
@@ -527,7 +509,6 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [
         "Leitura de casos e documentação clara"
       ],
-      "effortScore": 3,
       "deliverable": "Artefatos de requisitos, arquitetura ou planejamento",
       "projectLine": false,
       "officialRequisites": true
@@ -552,7 +533,6 @@ export const CURRICULUM: Curriculum = {
         "Concorrência"
       ],
       "recommendedPrerequisites": [],
-      "effortScore": 4,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": true
@@ -584,7 +564,6 @@ export const CURRICULUM: Curriculum = {
         "Noções de HTTP e terminal",
         "Noções de modelagem de dados"
       ],
-      "effortScore": 5,
       "deliverable": "Modelo de dados, consultas e projeto físico",
       "projectLine": false,
       "officialRequisites": true
@@ -604,7 +583,9 @@ export const CURRICULUM: Curriculum = {
       "aliases": [],
       "description": "Planejamento do projeto de software. Gestão de pessoas e comunicação. Elicitação, especificação e análise dos requisitos funcionais, de interface e não funcionais de um software. Arquitetura em camadas. Testes de unidade. Atividades de extensão com integração entre academia e saberes da sociedade com a finalidade de desenvolver um sistema de software que atenda as demandas de um cliente real, balizadas pelos Objetivos de Desenvolvimento Sustentável (ODS). Avaliação do software e artefatos. Práticas de extensão universitária.",
       "trails": [
-        "portfolio"
+        "portfolio",
+        "backend",
+        "produto-ux"
       ],
       "skills": [
         "Full-stack",
@@ -617,7 +598,6 @@ export const CURRICULUM: Curriculum = {
         "Organização de projeto em equipe",
         "Portfólio atualizado"
       ],
-      "effortScore": 5,
       "deliverable": "Entrega de projeto integrador para portfólio",
       "projectLine": true,
       "officialRequisites": true
@@ -644,7 +624,6 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [
         "Leitura de casos e documentação clara"
       ],
-      "effortScore": 3,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -673,7 +652,6 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [
         "Leitura de casos e documentação clara"
       ],
-      "effortScore": 5,
       "deliverable": "Artefatos de requisitos, arquitetura ou planejamento",
       "projectLine": false,
       "officialRequisites": false
@@ -703,7 +681,6 @@ export const CURRICULUM: Curriculum = {
         "Git básico",
         "Base de matemática e lógica"
       ],
-      "effortScore": 4,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -723,7 +700,6 @@ export const CURRICULUM: Curriculum = {
         "Inglês técnico"
       ],
       "recommendedPrerequisites": [],
-      "effortScore": 1,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -752,7 +728,6 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [
         "Terminal, Git e fundamentos de redes"
       ],
-      "effortScore": 3,
       "deliverable": "Pipeline, infraestrutura ou plano de operação",
       "projectLine": false,
       "officialRequisites": false
@@ -781,7 +756,6 @@ export const CURRICULUM: Curriculum = {
         "Noções de HTTP e terminal",
         "Terminal, Git e fundamentos de redes"
       ],
-      "effortScore": 3,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -800,7 +774,6 @@ export const CURRICULUM: Curriculum = {
         "Exploração curricular"
       ],
       "recommendedPrerequisites": [],
-      "effortScore": 1,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -826,7 +799,6 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [
         "Leitura de casos e documentação clara"
       ],
-      "effortScore": 1,
       "deliverable": "Artefatos de requisitos, arquitetura ou planejamento",
       "projectLine": false,
       "officialRequisites": false
@@ -860,7 +832,6 @@ export const CURRICULUM: Curriculum = {
         "Organização de projeto em equipe",
         "Portfólio atualizado"
       ],
-      "effortScore": 5,
       "deliverable": "Entrega de projeto integrador para portfólio",
       "projectLine": true,
       "officialRequisites": false
@@ -888,7 +859,6 @@ export const CURRICULUM: Curriculum = {
         "Noções de modelagem de dados",
         "Base de matemática e lógica"
       ],
-      "effortScore": 5,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -919,7 +889,6 @@ export const CURRICULUM: Curriculum = {
         "Noções de HTTP e terminal",
         "Noções de modelagem de dados"
       ],
-      "effortScore": 5,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -949,7 +918,6 @@ export const CURRICULUM: Curriculum = {
         "Noções de HTTP e terminal",
         "Terminal, Git e fundamentos de redes"
       ],
-      "effortScore": 4,
       "deliverable": "Pipeline, infraestrutura ou plano de operação",
       "projectLine": false,
       "officialRequisites": true
@@ -974,7 +942,6 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [
         "Noções de modelagem de dados"
       ],
-      "effortScore": 2,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -1002,7 +969,6 @@ export const CURRICULUM: Curriculum = {
         "Base de matemática e lógica",
         "Leitura de casos e documentação clara"
       ],
-      "effortScore": 5,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -1027,7 +993,6 @@ export const CURRICULUM: Curriculum = {
         "Negócios"
       ],
       "recommendedPrerequisites": [],
-      "effortScore": 2,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -1051,7 +1016,6 @@ export const CURRICULUM: Curriculum = {
         "Processos"
       ],
       "recommendedPrerequisites": [],
-      "effortScore": 1,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -1083,7 +1047,6 @@ export const CURRICULUM: Curriculum = {
         "Organização de projeto em equipe",
         "Portfólio atualizado"
       ],
-      "effortScore": 4,
       "deliverable": "Entrega de projeto integrador para portfólio",
       "projectLine": true,
       "officialRequisites": false
@@ -1113,7 +1076,6 @@ export const CURRICULUM: Curriculum = {
         "Git básico",
         "Noções de HTTP e terminal"
       ],
-      "effortScore": 4,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -1141,7 +1103,6 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [
         "Noções de modelagem de dados"
       ],
-      "effortScore": 3,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -1158,7 +1119,8 @@ export const CURRICULUM: Curriculum = {
       "aliases": [],
       "description": "Fundamentos de testes. Níveis de testes. Tipos de testes. Técnicas de projeto de testes. Ferramentas de suporte a testes. Automatização de testes. Projeto de casos de teste. Planos de testes. Gerenciamento do processo de testes. Registro e acompanhamento de problemas. Técnicas de verificação e validação de sistemas.",
       "trails": [
-        "backend"
+        "backend",
+        "devops-sre"
       ],
       "skills": [
         "Testes",
@@ -1168,7 +1130,6 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [
         "Noções de teste unitário"
       ],
-      "effortScore": 4,
       "deliverable": "Estratégia de testes, métricas ou garantia de qualidade",
       "projectLine": false,
       "officialRequisites": false
@@ -1198,7 +1159,6 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [
         "Noções de web, autenticação e redes"
       ],
-      "effortScore": 5,
       "deliverable": "Análise de riscos e práticas seguras de desenvolvimento",
       "projectLine": false,
       "officialRequisites": false
@@ -1228,7 +1188,6 @@ export const CURRICULUM: Curriculum = {
         "Git básico",
         "Noções de HTTP e terminal"
       ],
-      "effortScore": 4,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -1251,7 +1210,6 @@ export const CURRICULUM: Curriculum = {
         "Estado da arte"
       ],
       "recommendedPrerequisites": [],
-      "effortScore": 1,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -1270,7 +1228,6 @@ export const CURRICULUM: Curriculum = {
         "Exploração curricular"
       ],
       "recommendedPrerequisites": [],
-      "effortScore": 1,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -1303,7 +1260,6 @@ export const CURRICULUM: Curriculum = {
         "Organização de projeto em equipe",
         "Portfólio atualizado"
       ],
-      "effortScore": 3,
       "deliverable": "Entrega de projeto integrador para portfólio",
       "projectLine": true,
       "officialRequisites": false
@@ -1332,7 +1288,6 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [
         "Noções de modelagem de dados"
       ],
-      "effortScore": 5,
       "deliverable": "Estudo, relatório técnico ou análise empírica",
       "projectLine": false,
       "officialRequisites": false
@@ -1360,7 +1315,6 @@ export const CURRICULUM: Curriculum = {
         "Noções de modelagem de dados",
         "Terminal, Git e fundamentos de redes"
       ],
-      "effortScore": 3,
       "deliverable": "Pipeline, infraestrutura ou plano de operação",
       "projectLine": false,
       "officialRequisites": false
@@ -1387,7 +1341,6 @@ export const CURRICULUM: Curriculum = {
         "Especificação"
       ],
       "recommendedPrerequisites": [],
-      "effortScore": 4,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -1408,7 +1361,6 @@ export const CURRICULUM: Curriculum = {
         "Cultura e sociedade"
       ],
       "recommendedPrerequisites": [],
-      "effortScore": 1,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -1436,7 +1388,6 @@ export const CURRICULUM: Curriculum = {
         "HTML/CSS básico",
         "Git básico"
       ],
-      "effortScore": 1,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -1459,7 +1410,6 @@ export const CURRICULUM: Curriculum = {
         "Estado da arte"
       ],
       "recommendedPrerequisites": [],
-      "effortScore": 1,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -1483,7 +1433,6 @@ export const CURRICULUM: Curriculum = {
         "Pesquisa"
       ],
       "recommendedPrerequisites": [],
-      "effortScore": 1,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -1512,7 +1461,6 @@ export const CURRICULUM: Curriculum = {
         "Organização de projeto em equipe",
         "Portfólio atualizado"
       ],
-      "effortScore": 3,
       "deliverable": "Entrega de projeto integrador para portfólio",
       "projectLine": true,
       "officialRequisites": false
@@ -1532,7 +1480,6 @@ export const CURRICULUM: Curriculum = {
         "Responsabilidade social"
       ],
       "recommendedPrerequisites": [],
-      "effortScore": 1,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -1553,7 +1500,6 @@ export const CURRICULUM: Curriculum = {
         "Ética"
       ],
       "recommendedPrerequisites": [],
-      "effortScore": 1,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -1579,7 +1525,6 @@ export const CURRICULUM: Curriculum = {
         "HTML/CSS básico",
         "Git básico"
       ],
-      "effortScore": 1,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -1606,7 +1551,6 @@ export const CURRICULUM: Curriculum = {
         "Evolução"
       ],
       "recommendedPrerequisites": [],
-      "effortScore": 3,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -1634,7 +1578,6 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [
         "Leitura de casos e documentação clara"
       ],
-      "effortScore": 2,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -1660,7 +1603,6 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [
         "Leitura de casos e documentação clara"
       ],
-      "effortScore": 2,
       "deliverable": null,
       "projectLine": false,
       "officialRequisites": false
@@ -1687,7 +1629,6 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [
         "Noções de teste unitário"
       ],
-      "effortScore": 3,
       "deliverable": "Estratégia de testes, métricas ou garantia de qualidade",
       "projectLine": false,
       "officialRequisites": false
@@ -1718,7 +1659,6 @@ export const CURRICULUM: Curriculum = {
         "Organização de projeto em equipe",
         "Portfólio atualizado"
       ],
-      "effortScore": 5,
       "deliverable": "Projeto final com documentação e apresentação",
       "projectLine": true,
       "officialRequisites": false

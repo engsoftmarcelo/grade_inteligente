@@ -141,7 +141,7 @@ export const TAB_FILES: Record<Tab, FileMeta> = {
     comment: "branches de carreira",
   },
   plano: {
-    file: "plano.yml",
+    file: "plano.md",
     label: "Plano",
     badge: "≡",
     tone: "text-rose-300",

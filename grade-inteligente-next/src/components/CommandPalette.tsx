@@ -96,7 +96,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
         id: "cmd:suggest",
         group: "Comandos",
         label: "Sugerir matérias para o próximo semestre",
-        hint: "plano.yml",
+        hint: "plano.md",
         glyph: "✦",
         glyphClass: "text-teal-300",
         keywords: "sugestao plano automatico",

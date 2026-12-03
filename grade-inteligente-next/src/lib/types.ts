@@ -32,8 +32,6 @@ export interface Subject {
   skills: string[];
   /** O que vale revisar antes de matricular (ex.: "Git básico"). */
   recommendedPrerequisites: string[];
-  /** Puxada da disciplina, 1 (leve) a 5 (pesada). */
-  effortScore: number;
   /** Entrega principal, quando relevante (projetos/protótipos). */
   deliverable: string | null;
   /** true = projeto interdisciplinar que vira portfólio. */

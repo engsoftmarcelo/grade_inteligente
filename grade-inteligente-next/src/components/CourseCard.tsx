@@ -134,7 +134,7 @@ function CourseCardInner({ subject, showAdd = false }: CourseCardProps) {
       <div className="flex items-center gap-3 font-mono text-[11px] text-slate-500">
         <span
           className="inline-flex items-center gap-1.5"
-          title={`Puxada da disciplina: ${effort.label} (${effort.score}/5)`}
+          title={`Puxada: ${effort.label} (${effort.score}/5) · ${effort.reasons.join(" · ")}`}
         >
           <span className="inline-flex gap-[3px]" aria-hidden="true">
             {Array.from({ length: 5 }, (_, i) => (
@@ -175,7 +175,7 @@ function CourseCardInner({ subject, showAdd = false }: CourseCardProps) {
         >
           {inBasket ? (
             <>
-              <Check className="h-3.5 w-3.5" aria-hidden="true" /> no plano.yml
+              <Check className="h-3.5 w-3.5" aria-hidden="true" /> No plano
             </>
           ) : (
             <>
