@@ -20,6 +20,8 @@ interface UiState {
   openId: string | null;
   /** Fluxo "fechar semestre" aberto no Início. */
   reviewOpen: boolean;
+  /** Paleta de comandos (Ctrl K) aberta. */
+  paletteOpen: boolean;
 
   setTab: (tab: Tab) => void;
   setMapFilter: (filter: MapFilter) => void;
@@ -30,6 +32,7 @@ interface UiState {
   openSheet: (id: string) => void;
   closeSheet: () => void;
   setReviewOpen: (open: boolean) => void;
+  setPaletteOpen: (open: boolean) => void;
   /** Atalho: vai pro mapa já filtrado em "posso fazer". */
   gotoReady: () => void;
 }
@@ -42,6 +45,7 @@ export const useUiStore = create<UiState>((set) => ({
   chainFocus: null,
   openId: null,
   reviewOpen: false,
+  paletteOpen: false,
 
   setTab: (tab) => set({ tab }),
   setMapFilter: (mapFilter) => set({ mapFilter }),
@@ -54,5 +58,6 @@ export const useUiStore = create<UiState>((set) => ({
   openSheet: (openId) => set({ openId }),
   closeSheet: () => set({ openId: null }),
   setReviewOpen: (reviewOpen) => set({ reviewOpen }),
+  setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
   gotoReady: () => set({ tab: "mapa", mapFilter: "ready", trailFocus: null, chainFocus: null }),
 }));

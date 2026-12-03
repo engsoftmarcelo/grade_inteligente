@@ -4,6 +4,7 @@ import {
   SUBJECT_MAP,
   TOTAL_HOURS,
   canEnroll,
+  chainSet,
   classify,
   coreqBundle,
   graduationForecast,
@@ -15,6 +16,7 @@ import {
   sumHours,
   type StatusMap,
 } from "@/lib/curriculum";
+import { buildGitGraph, pipelineStages, stageState } from "@/lib/pipeline";
 
 const subject = (id: string) => {
   const s = SUBJECT_MAP.get(id);
@@ -229,5 +231,47 @@ describe("pruneBasket", () => {
 
   it("ignora ids desconhecidos", () => {
     expect(pruneBasket({}, false, ["nao-existe"])).toEqual([]);
+  });
+});
+
+describe("pipeline e git graph", () => {
+  it("um estágio passa quando tudo foi aprovado e falha com reprovação", () => {
+    const stages = pipelineStages(doneUntil(2), false, []);
+    expect(stages.slice(0, 2).every((s) => s.state === "passed")).toBe(true);
+    expect(stages[2].state).toBe("ready");
+    const st: StatusMap = { ...doneUntil(2), "banco-de-dados": "failed" };
+    expect(pipelineStages(st, false, []).find((s) => s.period === SUBJECT_MAP.get("banco-de-dados")!.period)!.state).toBe("failed");
+    expect(stageState({ done: 0, studying: 0, failed: 0, ready: 0, together: 0, blocked: 3 }, 3)).toBe("blocked");
+  });
+
+  it("o git graph tem um commit por disciplina e pais sempre abaixo dos filhos", () => {
+    for (const s of SUBJECTS) {
+      const ids = chainSet(s.id);
+      const graph = buildGitGraph(ids);
+      expect(graph.rows.map((r) => r.id).sort()).toEqual([...ids].sort());
+      const position = new Map(graph.rows.map((r, i) => [r.id, i]));
+      for (const row of graph.rows) {
+        for (const p of subject(row.id).prerequisites) {
+          if (ids.has(p)) expect(position.get(p)!, `${p} abaixo de ${row.id}`).toBeGreaterThan(position.get(row.id)!);
+        }
+      }
+      expect(graph.lanes).toBeLessThanOrEqual(8);
+    }
+  });
+
+  it("uma cadeia linear usa uma lane só", () => {
+    const graph = buildGitGraph(["introducao-a-algoritmos"]);
+    expect(graph.lanes).toBe(1);
+    expect(graph.rows[0]).toMatchObject({ lane: 0, incoming: false, continues: false });
+  });
+
+  it("toda lane aberta para baixo é consumida por um commit (sem linha solta)", () => {
+    for (const s of SUBJECTS) {
+      const graph = buildGitGraph(chainSet(s.id));
+      const last = graph.rows[graph.rows.length - 1];
+      expect(last.continues, s.id).toBe(false);
+      expect(last.branchesTo, s.id).toEqual([]);
+      expect(last.through, s.id).toEqual([]);
+    }
   });
 });

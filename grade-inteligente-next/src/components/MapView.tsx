@@ -15,28 +15,21 @@ import {
   chainSet,
   classify,
 } from "@/lib/curriculum";
-import { TRAIL_EMOJI } from "@/lib/ui";
+import { TRAIL_BRANCH, TRAIL_EMOJI } from "@/lib/ui";
 import type { Subject } from "@/lib/types";
+import { fold } from "@/lib/text";
 import { CourseCard } from "@/components/CourseCard";
+import { GitGraph } from "@/components/GitGraph";
 import { displayName, useGradeStore } from "@/store/useGradeStore";
 import { useUiStore, type MapFilter } from "@/store/useUiStore";
 
-const FILTERS: { id: MapFilter; emoji: string; label: string }[] = [
-  { id: "all", emoji: "🎓", label: "Tudo" },
-  { id: "ready", emoji: "⚡", label: "Posso fazer" },
-  { id: "blocked", emoji: "🔒", label: "Travadas" },
-  { id: "studying", emoji: "🎯", label: "Cursando" },
-  { id: "done", emoji: "✅", label: "Feitas" },
+const FILTERS: { id: MapFilter; glyph: string; label: string }[] = [
+  { id: "all", glyph: "*", label: "Tudo" },
+  { id: "ready", glyph: "▶", label: "Posso fazer" },
+  { id: "blocked", glyph: "⏸", label: "Travadas" },
+  { id: "studying", glyph: "⟳", label: "Cursando" },
+  { id: "done", glyph: "✓", label: "Feitas" },
 ];
-
-/** Normaliza para busca sem acentos/caixa. */
-function fold(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .trim();
-}
 
 export function MapView() {
   const status = useGradeStore((s) => s.status);
@@ -116,9 +109,9 @@ export function MapView() {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar matéria, requisito ou trilha…"
+          placeholder="grep matéria, requisito, skill ou trilha…"
           aria-label="Buscar matéria, requisito ou trilha"
-          className="glass w-full rounded-2xl py-3.5 pl-11 pr-4 text-[15px] outline-none transition-shadow focus:shadow-[0_0_0_3px_rgba(59,130,246,0.25)]"
+          className="glass w-full rounded-2xl py-3.5 pl-11 pr-4 text-[15px] outline-none placeholder:font-mono placeholder:text-[13px] transition-shadow focus:shadow-[0_0_0_3px_rgba(59,130,246,0.25)]"
         />
       </div>
 
@@ -144,7 +137,10 @@ export function MapView() {
               ) : (
                 <span className="truncate">
                   {TRAIL_EMOJI[trailFocus!]} Trilha{" "}
-                  <b className="text-blue-300">{TRAIL_DEFS[trailFocus!].label}</b>
+                  <b className="text-blue-300">{TRAIL_DEFS[trailFocus!].label}</b>{" "}
+                  <span className="font-mono text-[12px] font-medium text-purple-300">
+                    ⎇ {TRAIL_BRANCH[trailFocus!]}
+                  </span>
                 </span>
               )}
             </span>
@@ -158,6 +154,19 @@ export function MapView() {
         )}
       </AnimatePresence>
 
+      {/* Cadeia em foco: git log --graph */}
+      {chainFocus && (
+        <section className="glass overflow-hidden rounded-2xl" aria-label="Cadeia como git graph">
+          <header className="flex items-center gap-2 border-b border-white/10 px-4 py-2.5 font-mono text-[12px] text-slate-500">
+            <span className="text-emerald-300">$</span> git log --graph{" "}
+            <span className="truncate text-slate-300">{chainFocus}</span>
+          </header>
+          <div className="thin-scroll overflow-x-auto px-2 py-2">
+            <GitGraph ids={chainSet(chainFocus)} head={chainFocus} />
+          </div>
+        </section>
+      )}
+
       {/* Chips de status */}
       <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
         {FILTERS.map((f) => {
@@ -166,15 +175,18 @@ export function MapView() {
             <button
               key={f.id}
               onClick={() => setMapFilter(f.id)}
-              className={`inline-flex flex-none items-center gap-2 rounded-full border px-4 py-2 text-[13px] font-bold transition-colors ${
+              className={`inline-flex flex-none items-center gap-2 rounded-xl border px-3.5 py-2 text-[13px] font-bold transition-colors ${
                 active
                   ? "border-transparent bg-brand-gradient text-white shadow-lg shadow-blue-500/25"
                   : "glass text-slate-400 hover:text-slate-200"
               }`}
             >
-              <span aria-hidden="true">{f.emoji}</span> {f.label}
+              <span aria-hidden="true" className="font-mono">
+                {f.glyph}
+              </span>{" "}
+              {f.label}
               <span
-                className={`rounded-full px-2 py-0.5 font-mono text-[10.5px] ${active ? "bg-white/25" : "bg-white/10"}`}
+                className={`rounded-md px-1.5 py-0.5 font-mono text-[10.5px] ${active ? "bg-white/25" : "bg-white/10"}`}
               >
                 {counts[f.id]}
               </span>
@@ -186,10 +198,8 @@ export function MapView() {
       {/* Lista por período */}
       {list.length === 0 ? (
         <div className="py-16 text-center text-slate-400">
-          <div className="text-4xl" aria-hidden="true">
-            🔍
-          </div>
-          <h3 className="mt-3 text-lg font-bold text-slate-200">Nada por aqui</h3>
+          <p className="font-mono text-sm text-slate-500">$ grep &quot;{query}&quot; grade.json</p>
+          <h3 className="mt-3 text-lg font-bold text-slate-200">0 resultados</h3>
           <p className="text-sm">Tente outro filtro ou busca.</p>
         </div>
       ) : (
@@ -200,19 +210,23 @@ export function MapView() {
           const doneN = all.filter((s) => status[s.id] === "done").length;
           const pct = Math.round((doneN / all.length) * 100);
           return (
-            <section key={period} className="mt-2">
+            <section key={period} id={`stage-${period}`} className="mt-2 scroll-mt-24">
               <div className="mb-3 flex items-center gap-3">
-                <span className="glass grid h-8 w-8 flex-none place-items-center rounded-xl font-mono text-sm font-bold">
-                  {period}
+                <span className="grid h-8 min-w-8 flex-none place-items-center rounded-lg border border-white/10 bg-white/[0.04] px-1.5 font-mono text-[12px] font-bold text-slate-300">
+                  P{period}
                 </span>
-                <span className="text-sm font-bold">{period}º período</span>
+                <span className="flex-none">
+                  <span className="block font-mono text-[11px] text-slate-500">stage {period}</span>
+                  <span className="block text-sm font-bold leading-tight">{period}º período</span>
+                </span>
                 <span className="h-1.5 min-w-10 flex-1 overflow-hidden rounded-full bg-white/10">
                   <motion.i
                     animate={{ width: `${pct}%` }}
-                    className="bg-brand-gradient block h-full rounded-full"
+                    className={`block h-full rounded-full ${pct === 100 ? "bg-emerald-400" : "bg-brand-gradient"}`}
                   />
                 </span>
                 <span className="font-mono text-xs font-bold text-slate-500">
+                  {pct === 100 ? "✓ " : ""}
                   {doneN}/{all.length}
                 </span>
               </div>

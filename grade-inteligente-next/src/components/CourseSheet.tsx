@@ -17,13 +17,16 @@ import {
 } from "lucide-react";
 import {
   SUBJECT_MAP,
+  chainSet,
   classify,
   downstreamCount,
   effortInfo,
   plural,
   canEnroll,
 } from "@/lib/curriculum";
-import { KIND_META, TRAIL_EMOJI } from "@/lib/ui";
+import { KIND_META, TRAIL_BRANCH } from "@/lib/ui";
+import { StatusBadge } from "@/components/StatusBadge";
+import { GitGraph } from "@/components/GitGraph";
 import type { SubjectStatus } from "@/lib/types";
 import { displayName, useGradeStore } from "@/store/useGradeStore";
 import { useUiStore } from "@/store/useUiStore";
@@ -68,6 +71,7 @@ function cx(...classes: Array<string | false | null | undefined>) {
 export function CourseSheet() {
   const openId = useUiStore((s) => s.openId);
   const closeSheet = useUiStore((s) => s.closeSheet);
+  const openSheet = useUiStore((s) => s.openSheet);
   const focusChain = useUiStore((s) => s.focusChain);
   const status = useGradeStore((s) => s.status);
   const basket = useGradeStore((s) => s.basket);
@@ -120,6 +124,7 @@ export function CourseSheet() {
   const effort = subject ? effortInfo(subject) : null;
   const unlocks = subject ? downstreamCount(subject.id) : 0;
   const inBasket = subject ? basket.includes(subject.id) : false;
+  const chain = subject ? chainSet(subject.id) : new Set<string>();
 
   return (
     <AnimatePresence>
@@ -151,16 +156,9 @@ export function CourseSheet() {
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <span
-                      className={cx(
-                        "inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold",
-                        meta.badge
-                      )}
-                    >
-                      {meta.label}
-                    </span>
+                    <StatusBadge kind={info.kind} />
                     <span className="font-mono text-xs font-semibold text-slate-500">
-                      {subject.period}º período · {subject.hours}h
+                      P{subject.period} · {subject.period}º período · {subject.hours}h
                     </span>
                   </div>
                   <h2 id="course-sheet-title" className="text-xl font-bold tracking-tight">
@@ -247,7 +245,7 @@ export function CourseSheet() {
                   {subject.trails.length ? (
                     subject.trails.map((trail) => (
                       <Chip key={trail}>
-                        {TRAIL_EMOJI[trail]} {trail}
+                        ⎇ {TRAIL_BRANCH[trail]}
                       </Chip>
                     ))
                   ) : (
@@ -262,6 +260,22 @@ export function CourseSheet() {
                   )}
                 </InfoBlock>
               </section>
+
+              <details
+                className="group mt-4 rounded-3xl border border-white/10 bg-white/[0.03]"
+                open={chain.size <= 14}
+              >
+                <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-mono text-[12px] text-slate-400 marker:hidden">
+                  <span className="text-emerald-300">$</span> git log --graph
+                  <span className="text-slate-500">· {plural(chain.size, "commit", "commits")} na cadeia</span>
+                  <span className="ml-auto transition-transform group-open:rotate-90" aria-hidden="true">
+                    ›
+                  </span>
+                </summary>
+                <div className="thin-scroll overflow-x-auto border-t border-white/10 px-2 py-2">
+                  <GitGraph ids={chain} head={subject.id} onSelect={(id) => openSheet(id)} />
+                </div>
+              </details>
 
               <section className="mt-4 rounded-3xl border border-white/10 bg-white/[0.03] p-4">
                 <h3 className="mb-2 text-sm font-bold">Leitura rápida para decidir</h3>

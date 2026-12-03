@@ -75,10 +75,12 @@
 }
 
 :root[data-theme="light"] body {
+  --grid-dot: rgba(15, 23, 42, 0.08);
   background-image:
     radial-gradient(70% 50% at 15% -10%, rgba(37, 99, 235, 0.14), transparent 60%),
     radial-gradient(55% 45% at 100% 0%, rgba(20, 184, 166, 0.1), transparent 55%),
-    radial-gradient(40% 35% at 50% 110%, rgba(14, 165, 233, 0.06), transparent 60%);
+    radial-gradient(40% 35% at 50% 110%, rgba(14, 165, 233, 0.06), transparent 60%),
+    radial-gradient(circle at 1px 1px, var(--grid-dot) 1px, transparent 0);
 }
 
 :root[data-theme="light"] .glass {
@@ -93,11 +95,14 @@
 
 body {
   @apply bg-slate-950 font-sans text-slate-100 antialiased;
+  --grid-dot: rgba(148, 163, 184, 0.09);
   /* Glows sutis atrás do glass — profundidade sem poluição visual */
   background-image:
     radial-gradient(70% 50% at 15% -10%, rgba(37, 99, 235, 0.18), transparent 60%),
     radial-gradient(55% 45% at 100% 0%, rgba(20, 184, 166, 0.1), transparent 55%),
-    radial-gradient(40% 35% at 50% 110%, rgba(14, 165, 233, 0.08), transparent 60%);
+    radial-gradient(40% 35% at 50% 110%, rgba(14, 165, 233, 0.08), transparent 60%),
+    radial-gradient(circle at 1px 1px, var(--grid-dot) 1px, transparent 0);
+  background-size: auto, auto, auto, 22px 22px;
   background-attachment: fixed;
 }
 
@@ -140,4 +145,60 @@ body {
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* ------------------------------------------------------------------
+   Linguagem de IDE
+   ------------------------------------------------------------------ */
+
+/* Tecla de atalho (Ctrl K, Esc, ↵) */
+.kbd {
+  @apply inline-flex min-w-5 items-center justify-center rounded-md border border-white/15 bg-white/[0.06] px-1.5 font-mono text-[10.5px] font-semibold leading-5 text-slate-400;
+}
+
+/* Título de seção estilo comentário de código: "// liberadas pra você" */
+.code-comment {
+  @apply font-mono text-[12px] font-medium text-slate-500;
+}
+
+/* Barra de rolagem fina, como no editor */
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+}
+
+/* Cursor piscando do terminal */
+@keyframes caret-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+.caret::after {
+  content: "▍";
+  margin-left: 2px;
+  animation: caret-blink 1.1s steps(1) infinite;
+  color: var(--color-blue-400);
+}
+
+/* Job "running": glifo girando */
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spin-slow {
+  display: inline-block;
+  animation: spin-slow 2.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret::after,
+  .spin-slow {
+    animation: none;
+  }
 }
