@@ -7,6 +7,7 @@ import {
   chainSet,
   classify,
   coreqBundle,
+  effortInfo,
   graduationForecast,
   missingPrereqs,
   nextUnlocks,
@@ -308,5 +309,31 @@ describe("grade oficial (site PUC Minas, 03/12/2026)", () => {
     expect(s.name).toBe("Desenvolvimento e Integração de Aplicações Web");
     expect(s.aliases).toContain("Desenvolvimento de Aplicações Integradas");
     expect(SUBJECT_MAP.get("banco-de-dados")!.name).toBe("Bancos de Dados");
+  });
+});
+
+describe("esforço (effortInfo)", () => {
+  const e = (id: string) => effortInfo(SUBJECT_MAP.get(id)!);
+
+  it("vem da carga horária, com +1 para base matemática", () => {
+    expect(e("filosofia-logica-e-pensamento-critico")).toMatchObject({ score: 1, label: "Leve" });
+    expect(e("desenvolvimento-de-interfaces-web")).toMatchObject({ score: 2, label: "Leve" });
+    expect(e("introducao-a-computacao")).toMatchObject({ score: 3, label: "Média" });
+    expect(e("computabilidade")).toMatchObject({ score: 4, label: "Pesada" });
+    expect(e("introducao-a-algoritmos")).toMatchObject({ score: 5, label: "Pesada" });
+    expect(e("calculo-i")).toMatchObject({ score: 5, label: "Pesada" });
+  });
+
+  it("explica o porquê", () => {
+    expect(e("introducao-a-algoritmos").reasons[0]).toBe("144h no semestre (~8 aulas por semana)");
+    expect(e("computabilidade").reasons).toContain("base matemática/teórica (+1)");
+  });
+
+  it("fica sempre entre 1 e 5", () => {
+    for (const s of SUBJECTS) {
+      const { score } = effortInfo(s);
+      expect(score).toBeGreaterThanOrEqual(1);
+      expect(score).toBeLessThanOrEqual(5);
+    }
   });
 });

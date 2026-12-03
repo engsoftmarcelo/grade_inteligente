@@ -249,7 +249,7 @@ export function TimetableView() {
                 onClick={() => setTab("plano")}
                 className="rounded-lg border border-white/10 px-2.5 py-1 font-mono text-[11px] font-bold text-slate-400 hover:text-slate-200"
               >
-                plano.yml
+                plano.md
               </button>
             }
           />

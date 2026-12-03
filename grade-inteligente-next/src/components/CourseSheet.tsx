@@ -290,8 +290,21 @@ export function CourseSheet() {
 
               <section className="mt-4 rounded-3xl border border-white/10 bg-white/[0.03] p-4">
                 <h3 className="mb-2 text-sm font-bold">Leitura rápida para decidir</h3>
+                <p className="mb-3 text-sm leading-relaxed text-slate-400">
+                  <b
+                    className={
+                      effort.tone === "high"
+                        ? "text-rose-300"
+                        : effort.tone === "mid"
+                          ? "text-amber-300"
+                          : "text-emerald-300"
+                    }
+                  >
+                    {effort.label} ({effort.score}/5)
+                  </b>
+                  : {effort.reasons.join(" · ")}.
+                </p>
                 <div className="flex flex-wrap gap-2">
-                  <Chip>{effort.label}</Chip>
                   {unlocks >= 8 && <Chip>Trava muita coisa</Chip>}
                   {subject.deliverable && <Chip>Vai pro portfólio</Chip>}
                   {subject.skills.some((s) => /api/i.test(s)) && <Chip>Tem API</Chip>}

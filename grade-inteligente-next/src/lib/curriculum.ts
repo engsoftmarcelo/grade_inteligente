@@ -318,11 +318,41 @@ export function nextUnlocks(
 /* ------------------------------------------------------------------
    Apresentação (helpers puros usados pelos componentes)
    ------------------------------------------------------------------ */
+/** Semanas letivas usadas para converter carga do semestre em aulas por semana. */
+const WEEKS = 18;
+
+/** Matérias de base matemática/teórica: mais lista, prova e abstração por hora de aula. */
+const MATH_HEAVY = new Set([
+  "computabilidade",
+  "calculo-i",
+  "calculo-ii",
+  "estatistica-e-probabilidade",
+  "algoritmos-em-grafos",
+  "analise-e-projeto-de-algoritmos",
+  "metodos-formais-em-engenharia-de-software",
+  "modelagem-e-avaliacao-de-desempenho",
+  "medicao-e-experimentacao-em-engenharia-de-software",
+]);
+
+/**
+ * Puxada da disciplina, de 1 (leve) a 5 (pesada), com o porquê.
+ * 1) Carga horária: até 36h → 1 · até 60h → 2 · até 90h → 3 · até 120h → 4 · acima → 5.
+ * 2) Base matemática/teórica soma +1 (máx. 5).
+ * Leve = 1–2 · Média = 3 · Pesada = 4–5.
+ */
 export function effortInfo(subject: Subject) {
-  const score = Math.min(5, Math.max(1, subject.effortScore || 3));
+  const h = subject.hours;
+  const weekly = Math.round(h / WEEKS);
+  let score = h <= 36 ? 1 : h <= 60 ? 2 : h <= 90 ? 3 : h <= 120 ? 4 : 5;
+  const reasons = [`${h}h no semestre (~${weekly} ${weekly === 1 ? "aula" : "aulas"} por semana)`];
+  if (MATH_HEAVY.has(subject.id)) {
+    score = Math.min(5, score + 1);
+    reasons.push("base matemática/teórica (+1)");
+  }
+  if (subject.projectLine) reasons.push("projeto em equipe com entrega");
   const label = score <= 2 ? "Leve" : score === 3 ? "Média" : "Pesada";
   const tone = score <= 2 ? "low" : score === 3 ? "mid" : "high";
-  return { score, label, tone } as const;
+  return { score, label, tone, reasons } as const;
 }
 
 export function plural(count: number, one: string, many: string): string {

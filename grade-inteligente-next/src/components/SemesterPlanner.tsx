@@ -146,12 +146,15 @@ export function SemesterPlanner() {
 
       {basket.length > 0 && (
         <p className="mb-4 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-[12.5px] leading-relaxed text-slate-400">
-          Escolhi/montei essas porque cabem em{" "}
-          <b className="font-mono text-slate-200">{load}h</b>, destravam{" "}
-          <b className="font-mono text-blue-300">{planUnlocks}</b> caminhos no grafo e equilibram{" "}
-          <b className="text-slate-200">{effortBalance.heavy}</b> pesadas,{" "}
-          <b className="text-slate-200">{effortBalance.medium}</b> médias e{" "}
-          <b className="text-slate-200">{effortBalance.light}</b> leves.
+          O plano soma <b className="font-mono text-slate-200">{hours}h</b> de{" "}
+          <b className="font-mono text-slate-200">{load}h</b>, libera{" "}
+          <b className="font-mono text-blue-300">{planUnlocks}</b> disciplinas à frente e tem{" "}
+          <b className="text-rose-300">{effortBalance.heavy}</b>{" "}
+          {effortBalance.heavy === 1 ? "pesada" : "pesadas"},{" "}
+          <b className="text-amber-300">{effortBalance.medium}</b>{" "}
+          {effortBalance.medium === 1 ? "média" : "médias"} e{" "}
+          <b className="text-emerald-300">{effortBalance.light}</b>{" "}
+          {effortBalance.light === 1 ? "leve" : "leves"}.
         </p>
       )}
 

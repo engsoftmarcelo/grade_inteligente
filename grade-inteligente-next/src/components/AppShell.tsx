@@ -23,7 +23,7 @@ import { TrailsView } from "@/components/TrailsView";
 import { SemesterPlanner } from "@/components/SemesterPlanner";
 import { CourseSheet } from "@/components/CourseSheet";
 import { CommandPalette } from "@/components/CommandPalette";
-import { PlanYaml } from "@/components/PlanYaml";
+import { PlanSummary } from "@/components/PlanSummary";
 import { TimetableView } from "@/components/TimetableView";
 import { Toaster, toast } from "@/components/Toaster";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
@@ -235,8 +235,8 @@ function Explorer({ current, onChange }: { current: Tab; onChange: (tab: Tab) =>
     : studying.length
       ? `fechar o semestre quando saírem as notas (${studying.length} em curso)`
       : basket.length
-        ? `revisar plano.yml: ${basket.length} matérias, ${sumHours(basket)}h`
-        : "montar plano.yml: Ctrl K → sugerir matérias";
+        ? `revisar plano.md: ${basket.length} matérias, ${sumHours(basket)}h`
+        : "montar plano.md: Ctrl K → sugerir matérias";
 
   return (
     <div className="glass sticky top-[5rem] rounded-2xl p-2.5">
@@ -393,7 +393,7 @@ function PlanView() {
     <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
       <SemesterPlanner />
       <aside className="space-y-4">
-        <PlanYaml />
+        <PlanSummary />
         <section className="glass rounded-3xl p-5">
           <h2 className="mb-3 flex items-center gap-2 text-lg font-black tracking-tight">
             <Layers3 className="h-5 w-5 text-blue-300" aria-hidden={true} />
