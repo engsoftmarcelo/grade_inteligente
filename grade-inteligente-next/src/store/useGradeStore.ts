@@ -20,6 +20,7 @@ import {
   type StatusMap,
 } from "@/lib/curriculum";
 import type { SubjectStatus } from "@/lib/types";
+import type { Shift } from "@/data/schedule";
 
 /** Cargas por semestre calibradas pela matriz real (média ~565h/período). */
 export const LOADS = [
@@ -39,6 +40,10 @@ interface GradeState {
   planAhead: boolean;
   /** Carga-alvo do semestre em horas. */
   load: number;
+  /** Turno preferido para montar a grade horária. */
+  shift: Shift;
+  /** Turma escolhida por disciplina na grade horária (id -> chave da opção). */
+  sections: Record<string, string>;
   /** true depois da primeira interação (controla o onboarding). */
   touched: boolean;
   /** true quando o persist terminou de hidratar (evita mismatch de SSR). */
@@ -54,6 +59,9 @@ interface GradeState {
   setLoad: (load: number) => void;
   setPlanAhead: (value: boolean) => void;
   setCustomName: (id: string, name: string) => void;
+  setShift: (shift: Shift) => void;
+  setSection: (id: string, key: string) => void;
+  setSections: (sections: Record<string, string>) => void;
   importProfile: (payload: unknown) => boolean;
   reset: () => void;
 }
@@ -80,6 +88,22 @@ function sanitizeNames(input: unknown): Record<string, string> {
     for (const [id, value] of Object.entries(input as Record<string, unknown>)) {
       if (SUBJECT_MAP.has(id) && typeof value === "string" && value.trim()) {
         clean[id] = value.trim().slice(0, 80);
+      }
+    }
+  }
+  return clean;
+}
+
+function sanitizeShift(input: unknown, fallback: Shift): Shift {
+  return input === "manha" || input === "noite" ? input : fallback;
+}
+
+function sanitizeSections(input: unknown): Record<string, string> {
+  const clean: Record<string, string> = {};
+  if (input && typeof input === "object") {
+    for (const [id, value] of Object.entries(input as Record<string, unknown>)) {
+      if (SUBJECT_MAP.has(id) && typeof value === "string" && /^(manha|noite):[\w-]*$/.test(value)) {
+        clean[id] = value;
       }
     }
   }
@@ -117,6 +141,8 @@ export const useGradeStore = create<GradeState>()(
       customNames: {},
       planAhead: false,
       load: 565,
+      shift: "manha",
+      sections: {},
       touched: false,
       hydrated: false,
 
@@ -177,6 +203,10 @@ export const useGradeStore = create<GradeState>()(
           return { customNames: next };
         }),
 
+      setShift: (shift) => set({ shift }),
+      setSection: (id, key) => set((s) => ({ sections: { ...s.sections, [id]: key } })),
+      setSections: (sections) => set({ sections }),
+
       importProfile: (payload) => {
         if (!payload || typeof payload !== "object") return false;
         const p = payload as Record<string, unknown>;
@@ -188,13 +218,15 @@ export const useGradeStore = create<GradeState>()(
           customNames: sanitizeNames(p.customNames),
           planAhead,
           load: sanitizeLoad(p.load, get().load),
+          shift: sanitizeShift(p.shift, get().shift),
+          sections: sanitizeSections(p.sections),
           touched: true,
         });
         return true;
       },
 
       reset: () =>
-        set({ status: {}, basket: [], customNames: {}, planAhead: false, touched: false }),
+        set({ status: {}, basket: [], customNames: {}, planAhead: false, sections: {}, touched: false }),
     }),
     {
       // Chave mantida do nome antigo ("Grade Inteligente") para preservar o progresso salvo.
@@ -207,6 +239,8 @@ export const useGradeStore = create<GradeState>()(
         customNames: state.customNames,
         planAhead: state.planAhead,
         load: state.load,
+        shift: state.shift,
+        sections: state.sections,
         touched: state.touched,
       }),
     }

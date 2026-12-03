@@ -24,6 +24,7 @@ import { SemesterPlanner } from "@/components/SemesterPlanner";
 import { CourseSheet } from "@/components/CourseSheet";
 import { CommandPalette } from "@/components/CommandPalette";
 import { PlanYaml } from "@/components/PlanYaml";
+import { TimetableView } from "@/components/TimetableView";
 import { Toaster, toast } from "@/components/Toaster";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import {
@@ -140,6 +141,7 @@ export function AppShell() {
               {tab === "mapa" && <MapView />}
               {tab === "trilhas" && <TrailsView />}
               {tab === "plano" && <PlanView />}
+              {tab === "horario" && <TimetableView />}
               {tab === "perfil" && <ProfileView />}
             </motion.div>
           </AnimatePresence>
@@ -329,7 +331,7 @@ function MobileNav({ current, onChange }: { current: Tab; onChange: (tab: Tab) =
       aria-label="Navegação mobile"
       className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-slate-950/85 px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-2xl lg:hidden"
     >
-      <div className="mx-auto grid max-w-lg grid-cols-5 gap-1">
+      <div className="mx-auto grid max-w-lg grid-cols-6 gap-0.5">
         {TABS.map((id) => {
           const meta = TAB_FILES[id];
           const active = current === id;
@@ -421,6 +423,8 @@ function ProfileView() {
   const customNames = useGradeStore((s) => s.customNames);
   const planAhead = useGradeStore((s) => s.planAhead);
   const load = useGradeStore((s) => s.load);
+  const shift = useGradeStore((s) => s.shift);
+  const sections = useGradeStore((s) => s.sections);
   const fillUntilPeriod = useGradeStore((s) => s.fillUntilPeriod);
   const importProfile = useGradeStore((s) => s.importProfile);
   const reset = useGradeStore((s) => s.reset);
@@ -437,8 +441,10 @@ function ProfileView() {
       customNames,
       planAhead,
       load,
+      shift,
+      sections,
     }),
-    [status, basket, customNames, planAhead, load]
+    [status, basket, customNames, planAhead, load, shift, sections]
   );
 
   return (

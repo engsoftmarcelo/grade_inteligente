@@ -147,6 +147,13 @@ export const TAB_FILES: Record<Tab, FileMeta> = {
     tone: "text-rose-300",
     comment: "o próximo semestre",
   },
+  horario: {
+    file: "horario.ics",
+    label: "Horário",
+    badge: "◷",
+    tone: "text-sky-300",
+    comment: "monte sua grade semanal de 2027/1",
+  },
   perfil: {
     file: "perfil.env",
     label: "Perfil",
