@@ -6,8 +6,8 @@ import type { MetadataRoute } from "next";
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Grade Inteligente — Engenharia de Software PUC Minas",
-    short_name: "Grade ES",
+    name: "Rumo — Engenharia de Software PUC Minas",
+    short_name: "Rumo",
     description:
       "Planeje sua grade de Engenharia de Software (matriz 37204): veja o que está liberado, monte o próximo semestre e acompanhe seu caminho até o diploma.",
     lang: "pt-BR",

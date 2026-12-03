@@ -24,8 +24,8 @@ export const KIND_META: Record<SubjectKind, KindMeta> = {
   studying: {
     emoji: "🎯",
     label: "Cursando",
-    badge: "bg-sky-500/15 text-sky-300",
-    card: "border-sky-400/30",
+    badge: "bg-purple-500/15 text-purple-300",
+    card: "border-purple-400/30",
   },
   failed: {
     emoji: "↩️",
@@ -48,8 +48,8 @@ export const KIND_META: Record<SubjectKind, KindMeta> = {
   ready: {
     emoji: "⚡",
     label: "Liberada",
-    badge: "bg-violet-500/20 text-violet-300",
-    card: "border-violet-400/45 shadow-[0_0_24px_-8px_rgba(139,92,246,0.45)]",
+    badge: "bg-blue-500/20 text-blue-300",
+    card: "border-blue-400/45 shadow-[0_0_24px_-8px_rgba(59,130,246,0.45)]",
   },
 };
 

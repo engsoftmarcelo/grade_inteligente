@@ -10,6 +10,7 @@
   const periods = [...new Set(subjects.map((s) => s.period))].sort((a, b) => a - b);
   const totalHours = DATA.totalHours || subjects.reduce((t, s) => t + (s.hours || 0), 0);
   const trailDefs = DATA.trailDefinitions || {};
+  // Chave mantida do nome antigo ("Grade Inteligente") para preservar o progresso salvo.
   const STORAGE_KEY = "grade-inteligente-v7";
   const LEGACY_KEYS = ["grade-inteligente-v6"];
 
@@ -1156,7 +1157,7 @@
     document.documentElement.dataset.theme = theme;
     if (nodes.themeEmoji) nodes.themeEmoji.textContent = theme === "light" ? "☀️" : "🌙";
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", theme === "light" ? "#eef1fa" : "#0b0b14");
+    if (meta) meta.setAttribute("content", theme === "light" ? "#edf2fa" : "#070b14");
   }
 
   if (window.matchMedia) {
@@ -1186,7 +1187,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "grade-inteligente.json";
+    a.download = "rumo-progresso.json";
     a.click();
     URL.revokeObjectURL(url);
     toast("Progresso exportado 📤");
@@ -1451,9 +1452,9 @@
     svg.setAttribute("aria-hidden", "true");
     svg.style.position = "absolute";
     svg.innerHTML = `<defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#6366f1"/>
-      <stop offset="0.5" stop-color="#8b5cf6"/>
-      <stop offset="1" stop-color="#d946ef"/>
+      <stop offset="0" stop-color="#2563eb"/>
+      <stop offset="0.5" stop-color="#0ea5e9"/>
+      <stop offset="1" stop-color="#14b8a6"/>
     </linearGradient></defs>`;
     document.body.appendChild(svg);
   }

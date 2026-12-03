@@ -5,7 +5,6 @@ import {
   BookOpenCheck,
   Compass,
   Download,
-  GraduationCap,
   Home,
   Layers3,
   Map,
@@ -73,12 +72,12 @@ export function AppShell() {
             className="flex min-w-0 items-center gap-3 text-left"
             aria-label="Ir para Meu Caminho"
           >
-            <span className="bg-brand-gradient grid h-10 w-10 flex-none place-items-center rounded-2xl shadow-lg shadow-violet-500/20">
-              <GraduationCap className="h-5 w-5 text-white" aria-hidden={true} />
+            <span className="bg-brand-gradient grid h-10 w-10 flex-none place-items-center rounded-2xl shadow-lg shadow-blue-500/20">
+              <Compass className="h-5 w-5 text-white" aria-hidden={true} />
             </span>
             <span className="min-w-0">
               <b className="block truncate text-sm font-black tracking-tight sm:text-base">
-                Grade Inteligente
+                Rumo
               </b>
               <span className="block truncate text-[11px] font-semibold text-slate-500">
                 Engenharia de Software · matriz 37204
@@ -104,7 +103,7 @@ export function AppShell() {
             </nav>
             <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
               <div className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-400">
-                <Compass className="h-3.5 w-3.5 text-violet-300" aria-hidden={true} />
+                <Compass className="h-3.5 w-3.5 text-blue-300" aria-hidden={true} />
                 O que fazer agora
               </div>
               <p className="text-[12.5px] leading-relaxed text-slate-300">
@@ -184,7 +183,7 @@ function MobileNav({ current, onChange }: { current: Tab; onChange: (tab: Tab) =
               aria-current={active ? "page" : undefined}
               className={cx(
                 "flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-bold transition-colors",
-                active ? "bg-violet-500/18 text-violet-100" : "text-slate-500 hover:text-slate-200"
+                active ? "bg-blue-500/18 text-blue-100" : "text-slate-500 hover:text-slate-200"
               )}
             >
               <Icon className="h-5 w-5" aria-hidden={true} />
@@ -212,8 +211,8 @@ function BootScreen() {
   return (
     <div className="grid min-h-dvh place-items-center px-6">
       <div className="glass flex w-full max-w-sm flex-col items-center rounded-3xl p-8 text-center">
-        <span className="bg-brand-gradient grid h-14 w-14 place-items-center rounded-3xl shadow-lg shadow-violet-500/20">
-          <GraduationCap className="h-7 w-7" aria-hidden={true} />
+        <span className="bg-brand-gradient grid h-14 w-14 place-items-center rounded-3xl shadow-lg shadow-blue-500/20">
+          <Compass className="h-7 w-7" aria-hidden={true} />
         </span>
         <h1 className="mt-4 text-xl font-black tracking-tight">Carregando sua grade</h1>
         <p className="mt-1 text-sm text-slate-400">
@@ -246,7 +245,7 @@ function PlanView() {
       <aside className="space-y-4">
         <section className="glass rounded-3xl p-5">
           <h2 className="mb-3 flex items-center gap-2 text-lg font-black tracking-tight">
-            <BookOpenCheck className="h-5 w-5 text-violet-300" aria-hidden={true} />
+            <BookOpenCheck className="h-5 w-5 text-blue-300" aria-hidden={true} />
             Leitura do plano
           </h2>
           <p className="text-sm leading-relaxed text-slate-400">
@@ -258,7 +257,7 @@ function PlanView() {
         </section>
         <section className="glass rounded-3xl p-5">
           <h2 className="mb-3 flex items-center gap-2 text-lg font-black tracking-tight">
-            <Layers3 className="h-5 w-5 text-violet-300" aria-hidden={true} />
+            <Layers3 className="h-5 w-5 text-blue-300" aria-hidden={true} />
             Modos inteligentes
           </h2>
           <div className="grid gap-2">
@@ -294,7 +293,7 @@ function ProfileView() {
   const exportPayload = useMemo(
     () => ({
       exportedAt: new Date().toISOString(),
-      app: "grade-inteligente-next",
+      app: "rumo-next",
       status,
       basket,
       customNames,
@@ -341,7 +340,7 @@ function ProfileView() {
       <aside className="space-y-4">
         <section className="glass rounded-3xl p-5">
           <h2 className="mb-3 flex items-center gap-2 text-lg font-black tracking-tight">
-            <Download className="h-5 w-5 text-violet-300" aria-hidden={true} />
+            <Download className="h-5 w-5 text-blue-300" aria-hidden={true} />
             Backup
           </h2>
           <div className="grid gap-2">
@@ -349,8 +348,8 @@ function ProfileView() {
               href={`data:application/json;charset=utf-8,${encodeURIComponent(
                 JSON.stringify(exportPayload, null, 2)
               )}`}
-              download="grade-inteligente-perfil.json"
-              className="bg-brand-gradient rounded-2xl px-4 py-3 text-center text-sm font-bold text-white shadow-lg shadow-violet-500/25 transition-[filter] hover:brightness-110"
+              download="rumo-perfil.json"
+              className="bg-brand-gradient rounded-2xl px-4 py-3 text-center text-sm font-bold text-white shadow-lg shadow-blue-500/25 transition-[filter] hover:brightness-110"
             >
               Exportar perfil
             </a>
@@ -383,7 +382,7 @@ function ProfileView() {
 
         <section className="glass rounded-3xl p-5">
           <h2 className="mb-3 flex items-center gap-2 text-lg font-black tracking-tight">
-            <Settings2 className="h-5 w-5 text-violet-300" aria-hidden={true} />
+            <Settings2 className="h-5 w-5 text-blue-300" aria-hidden={true} />
             Reset
           </h2>
           <p className="mb-3 text-sm leading-relaxed text-slate-400">
@@ -415,7 +414,7 @@ function MetricCard({
 }) {
   return (
     <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-4">
-      <Icon className="mb-3 h-5 w-5 text-violet-300" aria-hidden={true} />
+      <Icon className="mb-3 h-5 w-5 text-blue-300" aria-hidden={true} />
       <b className="block font-mono text-2xl">{value}</b>
       <span className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">{label}</span>
     </div>

@@ -43,7 +43,7 @@ const statusActions: {
     value: "studying",
     label: "Cursando",
     icon: PlayCircle,
-    classes: "hover:border-sky-400/50 hover:bg-sky-500/10 hover:text-sky-200",
+    classes: "hover:border-purple-400/50 hover:bg-purple-500/10 hover:text-purple-200",
   },
   {
     value: "failed",
@@ -158,7 +158,7 @@ export function CourseSheet() {
                       className={cx(
                         "rounded-2xl border px-3 py-3 text-left text-sm font-bold transition-colors",
                         active
-                          ? "border-violet-400/60 bg-violet-500/15 text-violet-100"
+                          ? "border-blue-400/60 bg-blue-500/15 text-blue-100"
                           : "border-white/10 bg-white/[0.03] text-slate-400",
                         action.classes
                       )}
@@ -172,7 +172,7 @@ export function CourseSheet() {
 
               <section className="mt-5 rounded-3xl border border-white/10 bg-white/[0.03] p-4">
                 <h3 className="mb-2 flex items-center gap-2 text-sm font-bold">
-                  <BookOpen className="h-4 w-4 text-violet-300" aria-hidden={true} />
+                  <BookOpen className="h-4 w-4 text-blue-300" aria-hidden={true} />
                   Ementa curta
                 </h3>
                 <p className="text-sm leading-relaxed text-slate-300">{subject.description}</p>
@@ -265,7 +265,7 @@ export function CourseSheet() {
                   if (inBasket) removeFromBasket(subject.id);
                   else addToBasket(subject.id);
                 }}
-                className="bg-brand-gradient inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold text-white shadow-lg shadow-violet-500/25 transition-[filter] hover:brightness-110"
+                className="bg-brand-gradient inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold text-white shadow-lg shadow-blue-500/25 transition-[filter] hover:brightness-110"
               >
                 <CalendarPlus className="h-4 w-4" aria-hidden={true} />
                 {inBasket ? "Remover do semestre" : "Puxar no semestre"}
@@ -290,7 +290,7 @@ function InfoBlock({
   return (
     <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-4">
       <h3 className="mb-3 flex items-center gap-2 text-sm font-bold">
-        <Icon className="h-4 w-4 text-violet-300" aria-hidden={true} />
+        <Icon className="h-4 w-4 text-blue-300" aria-hidden={true} />
         {title}
       </h3>
       <div className="flex flex-wrap gap-2">{children}</div>
