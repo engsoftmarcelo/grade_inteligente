@@ -1,11 +1,21 @@
 // Dados da Matriz Curricular 37204 — Engenharia de Software, PUC Minas.
-// Curadoria manual de trilhas, skills e esforço sobre a matriz oficial (fonte: MATRIZ CURRICULAR - 37204.pdf).
-// Não edite valores aqui sem conferir a matriz oficial.
+// Nomes, cargas horárias e requisitos conferidos com o site oficial da PUC Minas (03/12/2026).
+// O site só publica requisitos até o 3º período (currículo novo); do 4º em diante, salvo
+// onde o site já informa, os requisitos são uma estimativa pela sequência do curso
+// (`officialRequisites: false`). Trilhas, skills e esforço são curadoria do Rumo.
 import type { Curriculum } from "@/lib/types";
 
 export const CURRICULUM: Curriculum = {
-  "source": "MATRIZ CURRICULAR - 37204.pdf",
+  "source": "Site oficial da PUC Minas — Engenharia de Software, Campus Lourdes (grade atualizada em 03/12/2026)",
+  "sourceUrl": "https://www.pucminas.br/campus/lourdes/ensino/graduacao/Paginas/Engenharia-de-Software.aspx",
   "course": "Engenharia de Software - Matriz Curricular 37204",
+  "campus": "Lourdes (Praça da Liberdade)",
+  "shifts": [
+    "Manhã",
+    "Noite"
+  ],
+  "updatedAt": "2026-12-03",
+  "officialRequisitesUntilPeriod": 3,
   "totalHours": 4522,
   "trailDefinitions": {
     "frontend": {
@@ -60,7 +70,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 5,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": true
     },
     {
       "id": "computabilidade",
@@ -82,7 +93,8 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [],
       "effortScore": 3,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": true
     },
     {
       "id": "desenvolvimento-de-interfaces-web",
@@ -108,7 +120,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 2,
       "deliverable": "Aplicação ou protótipo funcional",
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": true
     },
     {
       "id": "fundamentos-de-engenharia-de-software",
@@ -133,7 +146,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 3,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": true
     },
     {
       "id": "introducao-a-computacao",
@@ -159,7 +173,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 3,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": true
     },
     {
       "id": "filosofia-logica-e-pensamento-critico",
@@ -178,7 +193,8 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [],
       "effortScore": 1,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": true
     },
     {
       "id": "trabalho-interdisciplinar-desenvolvimento-de-aplicacoes-web",
@@ -209,7 +225,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 3,
       "deliverable": "Entrega de projeto integrador para portfólio",
-      "projectLine": true
+      "projectLine": true,
+      "officialRequisites": true
     },
     {
       "id": "arquitetura-de-computadores",
@@ -233,7 +250,8 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [],
       "effortScore": 1,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": true
     },
     {
       "id": "interacao-humano-computador",
@@ -241,6 +259,7 @@ export const CURRICULUM: Curriculum = {
       "name": "Interação Humano-Computador",
       "hours": 90,
       "prerequisites": [
+        "desenvolvimento-de-interfaces-web",
         "fundamentos-de-engenharia-de-software"
       ],
       "corequisites": [],
@@ -262,7 +281,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 4,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": true
     },
     {
       "id": "calculo-i",
@@ -286,19 +306,22 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 5,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": true
     },
     {
       "id": "desenvolvimento-de-aplicacoes-integradas",
       "period": 2,
-      "name": "Desenvolvimento de Aplicações Integradas",
+      "name": "Desenvolvimento e Integração de Aplicações Web",
       "hours": 72,
       "prerequisites": [
         "desenvolvimento-de-interfaces-web"
       ],
-      "corequisites": [],
+      "corequisites": [
+        "programacao-modular"
+      ],
       "aliases": [
-        "Desenvolvimento E Integração De Aplicações Web"
+        "Desenvolvimento de Aplicações Integradas"
       ],
       "description": "Servidores Web e Comunicação HTTP. Segurança em aplicações Web. Padrões arquiteturais estruturantes. Tendências em frameworks de front end e back end.  Arquitetura e Projeto de API (Application Programming Interfaces). Persistência de dados com bancos NoSQL.",
       "trails": [
@@ -319,7 +342,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 5,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": true
     },
     {
       "id": "programacao-modular",
@@ -346,7 +370,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 5,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": true
     },
     {
       "id": "introducao-a-pesquisa-em-informatica",
@@ -367,7 +392,8 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [],
       "effortScore": 1,
       "deliverable": "Estudo, relatório técnico ou análise empírica",
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": true
     },
     {
       "id": "metodologias-de-extensao-universitaria",
@@ -386,7 +412,8 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [],
       "effortScore": 3,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": true
     },
     {
       "id": "trabalho-interdisciplinar-desenvolvimento-centrado-no-usuario",
@@ -395,8 +422,8 @@ export const CURRICULUM: Curriculum = {
       "hours": 56,
       "prerequisites": [],
       "corequisites": [
-        "desenvolvimento-de-aplicacoes-integradas",
-        "interacao-humano-computador"
+        "interacao-humano-computador",
+        "desenvolvimento-de-aplicacoes-integradas"
       ],
       "aliases": [],
       "description": "Desenvolvimento de uma aplicação web dinâmica, utilizando frameworks front-end e banco de dados NoSQL. Construção de interfaces com base em princípios e técnicas de interação humano-computador.",
@@ -420,7 +447,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 3,
       "deliverable": "Entrega de projeto integrador para portfólio",
-      "projectLine": true
+      "projectLine": true,
+      "officialRequisites": true
     },
     {
       "id": "estruturas-de-dados",
@@ -447,7 +475,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 5,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": true
     },
     {
       "id": "calculo-ii",
@@ -473,7 +502,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 5,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": true
     },
     {
       "id": "engenharia-de-requisitos-de-software",
@@ -499,7 +529,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 3,
       "deliverable": "Artefatos de requisitos, arquitetura ou planejamento",
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": true
     },
     {
       "id": "fundamentos-de-sistemas-operacionais",
@@ -523,19 +554,20 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [],
       "effortScore": 4,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": true
     },
     {
       "id": "banco-de-dados",
       "period": 3,
-      "name": "Banco de Dados",
+      "name": "Bancos de Dados",
       "hours": 72,
       "prerequisites": [
         "computabilidade"
       ],
       "corequisites": [],
       "aliases": [
-        "Bancos De Dados"
+        "Banco de Dados"
       ],
       "description": "Conceitos de gerenciamento de bancos de dados. Arquitetura de um Sistema Gerenciador de Bancos de Dados (SGBD). Modelos de dados. Modelo de bancos de dados. Linguagens de definição, manipulação e controle de dados. Normalização e projeto físico de bancos de dados. Aspectos de segurança em bancos de dados.",
       "trails": [
@@ -554,7 +586,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 5,
       "deliverable": "Modelo de dados, consultas e projeto físico",
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": true
     },
     {
       "id": "trabalho-interdisciplinar-desenvolvimento-de-aplicacoes-para-sustentabilidade",
@@ -562,11 +595,11 @@ export const CURRICULUM: Curriculum = {
       "name": "Trabalho Interdisciplinar: Desenvolvimento de Aplicações para Sustentabilidade",
       "hours": 216,
       "prerequisites": [
-        "desenvolvimento-de-aplicacoes-integradas"
+        "desenvolvimento-de-interfaces-web"
       ],
       "corequisites": [
-        "engenharia-de-requisitos-de-software",
-        "banco-de-dados"
+        "computabilidade",
+        "engenharia-de-requisitos-de-software"
       ],
       "aliases": [],
       "description": "Planejamento do projeto de software. Gestão de pessoas e comunicação. Elicitação, especificação e análise dos requisitos funcionais, de interface e não funcionais de um software. Arquitetura em camadas. Testes de unidade. Atividades de extensão com integração entre academia e saberes da sociedade com a finalidade de desenvolver um sistema de software que atenda as demandas de um cliente real, balizadas pelos Objetivos de Desenvolvimento Sustentável (ODS). Avaliação do software e artefatos. Práticas de extensão universitária.",
@@ -586,7 +619,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 5,
       "deliverable": "Entrega de projeto integrador para portfólio",
-      "projectLine": true
+      "projectLine": true,
+      "officialRequisites": true
     },
     {
       "id": "gerencia-de-projetos-de-software",
@@ -612,7 +646,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 3,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "projeto-de-software",
@@ -640,7 +675,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 5,
       "deliverable": "Artefatos de requisitos, arquitetura ou planejamento",
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "algoritmos-em-grafos",
@@ -669,7 +705,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 4,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "desenvolvimento-de-carreira-internacional",
@@ -688,7 +725,8 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [],
       "effortScore": 1,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "cultura-e-praticas-devops",
@@ -716,7 +754,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 3,
       "deliverable": "Pipeline, infraestrutura ou plano de operação",
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "redes-de-computadores",
@@ -744,7 +783,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 3,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "optativa-i",
@@ -762,7 +802,8 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [],
       "effortScore": 1,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "gerencia-de-requisitos-de-software",
@@ -787,7 +828,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 1,
       "deliverable": "Artefatos de requisitos, arquitetura ou planejamento",
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "trabalho-interdisciplinar-desenvolvimento-de-sistemas-em-ambientes-de-producao",
@@ -820,7 +862,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 5,
       "deliverable": "Entrega de projeto integrador para portfólio",
-      "projectLine": true
+      "projectLine": true,
+      "officialRequisites": false
     },
     {
       "id": "estatistica-e-probabilidade",
@@ -847,7 +890,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 5,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "desenvolvimento-de-aplicacoes-moveis",
@@ -877,7 +921,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 5,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "sistemas-distribuidos-e-computacao-em-nuvem",
@@ -906,7 +951,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 4,
       "deliverable": "Pipeline, infraestrutura ou plano de operação",
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": true
     },
     {
       "id": "fundamentos-de-inteligencia-artificial",
@@ -930,7 +976,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 2,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "analise-e-projeto-de-algoritmos",
@@ -957,7 +1004,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 5,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "engenharia-economica-para-software",
@@ -981,7 +1029,8 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [],
       "effortScore": 2,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "gestao-da-producao-de-software",
@@ -1004,7 +1053,8 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [],
       "effortScore": 1,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "trabalho-interdisciplinar-desenvolvimento-de-aplicacoes-inovadoras",
@@ -1035,7 +1085,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 4,
       "deliverable": "Entrega de projeto integrador para portfólio",
-      "projectLine": true
+      "projectLine": true,
+      "officialRequisites": false
     },
     {
       "id": "arquitetura-de-software",
@@ -1064,7 +1115,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 4,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "ciencia-de-dados-e-inteligencia-artificial",
@@ -1091,7 +1143,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 3,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "teste-de-software",
@@ -1117,7 +1170,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 4,
       "deliverable": "Estratégia de testes, métricas ou garantia de qualidade",
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "seguranca-em-desenvolvimento-de-software",
@@ -1146,7 +1200,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 5,
       "deliverable": "Análise de riscos e práticas seguras de desenvolvimento",
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "modelagem-e-avaliacao-de-desempenho",
@@ -1175,7 +1230,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 4,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "topicos-especiais-em-sistemas-computacionais",
@@ -1197,7 +1253,8 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [],
       "effortScore": 1,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "optativa-ii",
@@ -1215,7 +1272,8 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [],
       "effortScore": 1,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "trabalho-interdisciplinar-engenharia-de-arquiteturas-avancadas",
@@ -1247,7 +1305,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 3,
       "deliverable": "Entrega de projeto integrador para portfólio",
-      "projectLine": true
+      "projectLine": true,
+      "officialRequisites": false
     },
     {
       "id": "medicao-e-experimentacao-em-engenharia-de-software",
@@ -1275,7 +1334,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 5,
       "deliverable": "Estudo, relatório técnico ou análise empírica",
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "site-reliability-engineering-sre",
@@ -1302,7 +1362,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 3,
       "deliverable": "Pipeline, infraestrutura ou plano de operação",
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "metodos-formais-em-engenharia-de-software",
@@ -1328,17 +1389,18 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [],
       "effortScore": 4,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "cultura-religiosa-i",
       "period": 7,
-      "name": "Cultura Religiosa I",
+      "name": "Cultura Religiosa: Saberes e Tradições",
       "hours": 36,
       "prerequisites": [],
       "corequisites": [],
       "aliases": [
-        "Cultura Religiosa: Saberes E Tradições"
+        "Cultura Religiosa I"
       ],
       "description": "Origens religiosas das culturas e mentalidades. Tradição cristã e a relação entre fé e razão. Experiências das espiritualidades, cristianismo e expressões do sagrado. Relações históricas afro-brasileiras e indígenas.",
       "trails": [],
@@ -1348,7 +1410,8 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [],
       "effortScore": 1,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "design-de-interacao-e-experiencia-de-usuario",
@@ -1375,7 +1438,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 1,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "topicos-especiais-em-engenharia-de-software",
@@ -1397,7 +1461,8 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [],
       "effortScore": 1,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "seminarios-avancados-em-engenharia-de-software",
@@ -1420,7 +1485,8 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [],
       "effortScore": 1,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "trabalho-interdisciplinar-pesquisa-e-avaliacao-empirica",
@@ -1448,7 +1514,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 3,
       "deliverable": "Entrega de projeto integrador para portfólio",
-      "projectLine": true
+      "projectLine": true,
+      "officialRequisites": false
     },
     {
       "id": "cidadania-e-responsabilidade-social",
@@ -1467,17 +1534,18 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [],
       "effortScore": 1,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "filosofia-etica-e-razao-pratica",
       "period": 8,
-      "name": "Filosofia: Ética e Razão Prática",
+      "name": "Filosofia: Antropologia e Ética",
       "hours": 36,
       "prerequisites": [],
       "corequisites": [],
       "aliases": [
-        "Filosofia: Antropologia E Ética"
+        "Filosofia: Ética e Razão Prática"
       ],
       "description": "Principais concepções da antropologia filosófica. O problema da liberdade e a dimensão simbólico-cultural do ser humano. Panorama histórico da ética na tradição filosófica ocidental. Fenomenologia do ethos e ética do dever. Questões éticas fundamentais e atuais.",
       "trails": [],
@@ -1487,19 +1555,20 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [],
       "effortScore": 1,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "cultura-religiosa-ii",
       "period": 8,
-      "name": "Cultura Religiosa II",
+      "name": "Cultura Religiosa: Humanismo, Sociedade e Ecologia Integral",
       "hours": 36,
       "prerequisites": [
         "cultura-religiosa-i"
       ],
       "corequisites": [],
       "aliases": [
-        "Cultura Religiosa: Humanismo, Sociedade E Ecologia Integral"
+        "Cultura Religiosa II"
       ],
       "description": "Humanismo cristão na atualidade e seus desafios. A pessoa em suas relações sociais, econômicas, étnico-raciais e gênero em interface com a fé cristã, os direitos humanos e a cultura de paz. Questões ambientais e sustentabilidade, interculturalidade, mudanças climáticas, desafios éticos e justiça social.",
       "trails": [],
@@ -1512,7 +1581,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 1,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "manutencao-e-evolucao-de-software",
@@ -1538,19 +1608,20 @@ export const CURRICULUM: Curriculum = {
       "recommendedPrerequisites": [],
       "effortScore": 3,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "engenharia-de-processos",
       "period": 8,
-      "name": "Engenharia de Processos",
+      "name": "Engenharia de Processos de Software",
       "hours": 48,
       "prerequisites": [
         "medicao-e-experimentacao-em-engenharia-de-software"
       ],
       "corequisites": [],
       "aliases": [
-        "Engenharia De Processos De Software"
+        "Engenharia de Processos"
       ],
       "description": "Conceitos e elementos de processos de Engenharia de Software. Modelos de processos de software. Modelos de ciclo de vida: paradigmas, desenvolvimento e adaptações. Atividades, métodos e técnicas para definição, personalização, implementação, institucionalização, avaliação e melhoria do processo de desenvolvimento de software. Métricas de processo. Melhoria contínua.",
       "trails": [
@@ -1565,7 +1636,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 2,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "modelagem-de-processos-de-negocio",
@@ -1590,7 +1662,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 2,
       "deliverable": null,
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "qualidade-de-software",
@@ -1616,7 +1689,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 3,
       "deliverable": "Estratégia de testes, métricas ou garantia de qualidade",
-      "projectLine": false
+      "projectLine": false,
+      "officialRequisites": false
     },
     {
       "id": "trabalho-de-conclusao-de-curso",
@@ -1646,7 +1720,8 @@ export const CURRICULUM: Curriculum = {
       ],
       "effortScore": 5,
       "deliverable": "Projeto final com documentação e apresentação",
-      "projectLine": true
+      "projectLine": true,
+      "officialRequisites": false
     }
   ]
 };

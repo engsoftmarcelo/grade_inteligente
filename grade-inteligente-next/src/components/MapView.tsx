@@ -15,6 +15,7 @@ import {
   chainSet,
   classify,
 } from "@/lib/curriculum";
+import { CURRICULUM } from "@/data/curriculum";
 import { TRAIL_BRANCH, TRAIL_EMOJI } from "@/lib/ui";
 import type { Subject } from "@/lib/types";
 import { fold } from "@/lib/text";
@@ -216,7 +217,14 @@ export function MapView() {
                   P{period}
                 </span>
                 <span className="flex-none">
-                  <span className="block font-mono text-[11px] text-slate-500">stage {period}</span>
+                  <span className="block font-mono text-[11px] text-slate-500">
+                    stage {period}
+                    {period > CURRICULUM.officialRequisitesUntilPeriod && (
+                      <span className="text-amber-300/80" title="A PUC ainda não publicou os requisitos deste período">
+                        {" "}· req. estimados
+                      </span>
+                    )}
+                  </span>
                   <span className="block text-sm font-bold leading-tight">{period}º período</span>
                 </span>
                 <span className="h-1.5 min-w-10 flex-1 overflow-hidden rounded-full bg-white/10">

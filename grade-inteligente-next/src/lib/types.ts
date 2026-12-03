@@ -38,6 +38,11 @@ export interface Subject {
   deliverable: string | null;
   /** true = projeto interdisciplinar que vira portfólio. */
   projectLine: boolean;
+  /**
+   * true = pré/correquisitos conferidos no site oficial da PUC Minas.
+   * false = estimativa do Rumo (o currículo é novo e a PUC ainda não publicou).
+   */
+  officialRequisites: boolean;
 }
 
 export interface TrailDefinition {
@@ -47,7 +52,14 @@ export interface TrailDefinition {
 
 export interface Curriculum {
   source: string;
+  sourceUrl: string;
   course: string;
+  campus: string;
+  shifts: string[];
+  /** Data (AAAA-MM-DD) em que a grade foi conferida no site oficial. */
+  updatedAt: string;
+  /** Até qual período a PUC já publicou os requisitos. */
+  officialRequisitesUntilPeriod: number;
   totalHours: number;
   trailDefinitions: Record<TrailId, TrailDefinition>;
   subjects: Subject[];

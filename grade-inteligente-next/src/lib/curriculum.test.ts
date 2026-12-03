@@ -275,3 +275,38 @@ describe("pipeline e git graph", () => {
     }
   });
 });
+
+describe("grade oficial (site PUC Minas, 03/12/2026)", () => {
+  it("só marca como oficiais os requisitos publicados (até o 3º período e Sist. Distribuídos)", () => {
+    for (const s of SUBJECTS) {
+      const expected = s.period <= 3 || s.id === "sistemas-distribuidos-e-computacao-em-nuvem";
+      expect(s.officialRequisites, s.id).toBe(expected);
+    }
+  });
+
+  it("segue os requisitos publicados do 2º e 3º períodos", () => {
+    const req = (id: string) => {
+      const s = SUBJECT_MAP.get(id)!;
+      return { pre: [...s.prerequisites].sort(), co: [...s.corequisites].sort() };
+    };
+    expect(req("interacao-humano-computador").pre).toEqual([
+      "desenvolvimento-de-interfaces-web",
+      "fundamentos-de-engenharia-de-software",
+    ]);
+    expect(req("desenvolvimento-de-aplicacoes-integradas")).toEqual({
+      pre: ["desenvolvimento-de-interfaces-web"],
+      co: ["programacao-modular"],
+    });
+    expect(req("trabalho-interdisciplinar-desenvolvimento-de-aplicacoes-para-sustentabilidade")).toEqual({
+      pre: ["desenvolvimento-de-interfaces-web"],
+      co: ["computabilidade", "engenharia-de-requisitos-de-software"],
+    });
+  });
+
+  it("usa os nomes oficiais e mantém os antigos como apelidos", () => {
+    const s = SUBJECT_MAP.get("desenvolvimento-de-aplicacoes-integradas")!;
+    expect(s.name).toBe("Desenvolvimento e Integração de Aplicações Web");
+    expect(s.aliases).toContain("Desenvolvimento de Aplicações Integradas");
+    expect(SUBJECT_MAP.get("banco-de-dados")!.name).toBe("Bancos de Dados");
+  });
+});
