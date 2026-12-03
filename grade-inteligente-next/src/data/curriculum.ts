@@ -1,5 +1,5 @@
 // Dados da Matriz Curricular 37204 — Engenharia de Software, PUC Minas.
-// Gerado a partir do data.js do app vanilla (curadoria manual de trilhas/skills).
+// Curadoria manual de trilhas, skills e esforço sobre a matriz oficial (fonte: MATRIZ CURRICULAR - 37204.pdf).
 // Não edite valores aqui sem conferir a matriz oficial.
 import type { Curriculum } from "@/lib/types";
 

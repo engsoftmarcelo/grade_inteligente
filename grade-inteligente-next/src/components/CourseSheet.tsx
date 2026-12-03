@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   BookOpen,
@@ -20,6 +21,7 @@ import {
   downstreamCount,
   effortInfo,
   plural,
+  canEnroll,
 } from "@/lib/curriculum";
 import { KIND_META, TRAIL_EMOJI } from "@/lib/ui";
 import type { SubjectStatus } from "@/lib/types";
@@ -76,6 +78,43 @@ export function CourseSheet() {
   const removeFromBasket = useGradeStore((s) => s.removeFromBasket);
 
   const subject = openId ? SUBJECT_MAP.get(openId) : null;
+  const dialogRef = useRef<HTMLElement>(null);
+
+  // Acessibilidade do painel: foco entra nele, Esc fecha, Tab não escapa,
+  // e ao fechar o foco volta para onde estava.
+  useEffect(() => {
+    if (!openId) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const frame = requestAnimationFrame(() => dialogRef.current?.focus());
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeSheet();
+        return;
+      }
+      if (event.key !== "Tab" || !dialogRef.current) return;
+      const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || active === dialogRef.current)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", onKeyDown);
+      if (previous?.isConnected) previous.focus();
+    };
+  }, [openId, closeSheet]);
   const info = subject ? classify(subject, status, planAhead, basket) : null;
   const meta = info ? KIND_META[info.kind] : null;
   const effort = subject ? effortInfo(subject) : null;
@@ -97,6 +136,8 @@ export function CourseSheet() {
             className="absolute inset-0 bg-slate-950/70 backdrop-blur-sm"
           />
           <motion.aside
+            ref={dialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="course-sheet-title"
@@ -104,7 +145,7 @@ export function CourseSheet() {
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 360, damping: 34 }}
-            className="glass-strong absolute right-0 top-0 flex h-full w-full max-w-xl flex-col overflow-hidden border-l border-white/10 shadow-2xl"
+            className="glass-strong absolute right-0 top-0 flex h-full w-full max-w-xl flex-col overflow-hidden border-l border-white/10 shadow-2xl outline-none"
           >
             <header className="border-b border-white/10 px-5 py-4 sm:px-6">
               <div className="flex items-start justify-between gap-4">
@@ -119,7 +160,7 @@ export function CourseSheet() {
                       {meta.label}
                     </span>
                     <span className="font-mono text-xs font-semibold text-slate-500">
-                      {subject.period}o periodo · {subject.hours}h
+                      {subject.period}º período · {subject.hours}h
                     </span>
                   </div>
                   <h2 id="course-sheet-title" className="text-xl font-bold tracking-tight">
@@ -179,7 +220,7 @@ export function CourseSheet() {
               </section>
 
               <section className="mt-4 grid gap-3 sm:grid-cols-2">
-                <InfoBlock title="Pre-requisitos" icon={GitBranch}>
+                <InfoBlock title="Pré-requisitos" icon={GitBranch}>
                   {subject.prerequisites.length ? (
                     subject.prerequisites.map((id) => (
                       <Chip key={id} muted={status[id] !== "done"}>
@@ -223,18 +264,18 @@ export function CourseSheet() {
               </section>
 
               <section className="mt-4 rounded-3xl border border-white/10 bg-white/[0.03] p-4">
-                <h3 className="mb-2 text-sm font-bold">Leitura rapida para decidir</h3>
+                <h3 className="mb-2 text-sm font-bold">Leitura rápida para decidir</h3>
                 <div className="flex flex-wrap gap-2">
                   <Chip>{effort.label}</Chip>
                   {unlocks >= 8 && <Chip>Trava muita coisa</Chip>}
-                  {subject.deliverable && <Chip>Vai pro portfolio</Chip>}
+                  {subject.deliverable && <Chip>Vai pro portfólio</Chip>}
                   {subject.skills.some((s) => /api/i.test(s)) && <Chip>Tem API</Chip>}
                   {subject.skills.some((s) => /sql|banco|dados/i.test(s)) && <Chip>Tem banco</Chip>}
                   {subject.projectLine && <Chip>Projeto interdisciplinar</Chip>}
                 </div>
                 {subject.deliverable && (
                   <p className="mt-3 text-sm leading-relaxed text-slate-400">
-                    Entregavel provavel:{" "}
+                    Entregável provável:{" "}
                     <b className="text-slate-200">{subject.deliverable}</b>
                   </p>
                 )}
@@ -260,16 +301,31 @@ export function CourseSheet() {
               >
                 Ver cadeia no mapa
               </button>
-              <button
-                onClick={() => {
-                  if (inBasket) removeFromBasket(subject.id);
-                  else addToBasket(subject.id);
-                }}
-                className="bg-brand-gradient inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold text-white shadow-lg shadow-blue-500/25 transition-[filter] hover:brightness-110"
-              >
-                <CalendarPlus className="h-4 w-4" aria-hidden={true} />
-                {inBasket ? "Remover do semestre" : "Puxar no semestre"}
-              </button>
+              {inBasket || canEnroll(info.kind) ? (
+                <button
+                  onClick={() => {
+                    if (inBasket) {
+                      removeFromBasket(subject.id);
+                      toast("Removida do semestre");
+                    } else {
+                      const added = addToBasket(subject.id);
+                      toast(added > 1 ? "Adicionada com o correquisito 🤝" : "Adicionada ao semestre 📅");
+                    }
+                  }}
+                  className="bg-brand-gradient inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold text-white shadow-lg shadow-blue-500/25 transition-[filter] hover:brightness-110"
+                >
+                  <CalendarPlus className="h-4 w-4" aria-hidden={true} />
+                  {inBasket ? "Remover do semestre" : "Puxar no semestre"}
+                </button>
+              ) : (
+                <p className="flex items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-center text-sm font-semibold text-slate-400">
+                  {info.kind === "done"
+                    ? "Já aprovada ✅"
+                    : info.kind === "studying"
+                      ? "Você está cursando 🎯"
+                      : "Ainda travada: veja os pré-requisitos 🔒"}
+                </p>
+              )}
             </footer>
           </motion.aside>
         </motion.div>

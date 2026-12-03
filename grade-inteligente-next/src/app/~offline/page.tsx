@@ -7,10 +7,10 @@ export default function OfflinePage() {
         <span className="mx-auto grid h-14 w-14 place-items-center rounded-3xl border border-white/10 bg-white/[0.06] text-blue-200">
           <WifiOff className="h-7 w-7" aria-hidden="true" />
         </span>
-        <h1 className="mt-5 text-2xl font-black tracking-tight">Voce esta offline</h1>
+        <h1 className="mt-5 text-2xl font-black tracking-tight">Você está offline</h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-400">
-          O Rumo continua abrindo como PWA. Assim que a conexao voltar, os assets e
-          atualizacoes novas entram de novo.
+          O Rumo continua abrindo como PWA. Assim que a conexão voltar, os assets e
+          atualizações novas entram de novo.
         </p>
       </section>
     </main>

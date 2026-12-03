@@ -11,8 +11,11 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import {
   SUBJECT_MAP,
   SUBJECTS,
+  canEnroll,
+  classify,
   coreqBundle,
   idsByStatus,
+  pruneBasket,
   suggestSemester,
   type StatusMap,
 } from "@/lib/curriculum";
@@ -83,6 +86,10 @@ function sanitizeNames(input: unknown): Record<string, string> {
   return clean;
 }
 
+function sanitizeLoad(input: unknown, fallback: number): number {
+  return LOADS.some((item) => item.id === input) ? (input as number) : fallback;
+}
+
 /** Lê o progresso salvo pelo app vanilla anterior, se existir. */
 function readLegacyVanilla(): Partial<GradeState> | null {
   try {
@@ -94,7 +101,7 @@ function readLegacyVanilla(): Partial<GradeState> | null {
       basket: sanitizeBasket(old.basket),
       customNames: sanitizeNames(old.customNames),
       planAhead: !!old.planAhead,
-      load: [420, 565, 700].includes(old.load) ? old.load : 565,
+      load: sanitizeLoad(old.load, 565),
       touched: !!old.touched,
     };
   } catch {
@@ -118,10 +125,8 @@ export const useGradeStore = create<GradeState>()(
           const next = { ...s.status };
           if (status === null) delete next[id];
           else next[id] = status;
-          // Marcada como feita/cursando sai do plano do próximo semestre.
-          const basket =
-            status === "done" || status === "studying" ? s.basket.filter((b) => b !== id) : s.basket;
-          return { status: next, basket, touched: true };
+          // Feita/cursando sai do plano; o que ficou travado também.
+          return { status: next, basket: pruneBasket(next, s.planAhead, s.basket), touched: true };
         }),
 
       fillUntilPeriod: (period) =>
@@ -130,20 +135,25 @@ export const useGradeStore = create<GradeState>()(
           for (const subject of SUBJECTS) {
             if (subject.period <= period) next[subject.id] = "done";
           }
-          return { status: next, touched: true };
+          return { status: next, basket: pruneBasket(next, s.planAhead, s.basket), touched: true };
         }),
 
       startFresh: () => set({ touched: true }),
 
       addToBasket: (id) => {
         const s = get();
+        const subject = SUBJECT_MAP.get(id);
+        if (!subject || !canEnroll(classify(subject, s.status, s.planAhead, s.basket).kind)) return 0;
         const planned = new Set([...s.basket, ...idsByStatus(s.status, "studying")]);
         const bundle = coreqBundle(id, s.status, planned);
         set({ basket: [...s.basket, ...bundle.filter((b) => !s.basket.includes(b))] });
         return bundle.length;
       },
 
-      removeFromBasket: (id) => set((s) => ({ basket: s.basket.filter((b) => b !== id) })),
+      removeFromBasket: (id) =>
+        set((s) => ({
+          basket: pruneBasket(s.status, s.planAhead, s.basket.filter((b) => b !== id)),
+        })),
       clearBasket: () => set({ basket: [] }),
 
       suggest: () => {
@@ -155,7 +165,8 @@ export const useGradeStore = create<GradeState>()(
       },
 
       setLoad: (load) => set({ load }),
-      setPlanAhead: (value) => set({ planAhead: value }),
+      setPlanAhead: (value) =>
+        set((s) => ({ planAhead: value, basket: pruneBasket(s.status, value, s.basket) })),
 
       setCustomName: (id, name) =>
         set((s) => {
@@ -169,10 +180,14 @@ export const useGradeStore = create<GradeState>()(
       importProfile: (payload) => {
         if (!payload || typeof payload !== "object") return false;
         const p = payload as Record<string, unknown>;
+        const status = sanitizeStatus(p.status);
+        const planAhead = typeof p.planAhead === "boolean" ? p.planAhead : get().planAhead;
         set({
-          status: sanitizeStatus(p.status),
-          basket: sanitizeBasket(p.basket),
+          status,
+          basket: pruneBasket(status, planAhead, sanitizeBasket(p.basket)),
           customNames: sanitizeNames(p.customNames),
+          planAhead,
+          load: sanitizeLoad(p.load, get().load),
           touched: true,
         });
         return true;
@@ -194,18 +209,31 @@ export const useGradeStore = create<GradeState>()(
         load: state.load,
         touched: state.touched,
       }),
-      onRehydrateStorage: () => (state) => {
-        // Depois de hidratar: se este app nunca foi usado, importa o progresso do vanilla.
-        const untouched = !state || (!state.touched && Object.keys(state.status).length === 0);
-        if (untouched) {
-          const legacy = readLegacyVanilla();
-          if (legacy) useGradeStore.setState(legacy);
-        }
-        useGradeStore.setState({ hydrated: true });
-      },
     }
   )
 );
+
+/**
+ * Pós-hidratação. Fica fora do `persist(...)` de propósito: com localStorage a hidratação
+ * roda de forma síncrona dentro do `create`, antes de `useGradeStore` existir.
+ */
+function afterHydration() {
+  const s = useGradeStore.getState();
+  // Se este app nunca foi usado, importa o progresso do app vanilla (mesmo navegador/origem).
+  if (!s.touched && Object.keys(s.status).length === 0) {
+    const legacy = readLegacyVanilla();
+    if (legacy) useGradeStore.setState(legacy);
+  }
+  // Dados antigos podem ter um plano que não vale mais com a lógica atual.
+  const now = useGradeStore.getState();
+  const basket = pruneBasket(now.status, now.planAhead, now.basket);
+  useGradeStore.setState(basket.length !== now.basket.length ? { basket, hydrated: true } : { hydrated: true });
+}
+
+if (typeof window !== "undefined") {
+  useGradeStore.persist.onFinishHydration(afterHydration);
+  if (useGradeStore.persist.hasHydrated()) afterHydration();
+}
 
 /** Nome exibido: optativas ganham o nome escolhido pelo aluno. */
 export function useDisplayName(id: string): string {

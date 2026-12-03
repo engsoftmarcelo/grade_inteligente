@@ -17,6 +17,80 @@
   color-scheme: dark;
 }
 
+/* ------------------------------------------------------------------
+   Tema claro. Os componentes foram escritos para o escuro (slate-950, white/x,
+   texto *-300). Em vez de duplicar classes, o tema claro troca a paleta:
+   - slate é invertido (fundo vira claro, texto vira escuro);
+   - "white" vira tinta escura (bordas e véus white/x viram sombras sutis);
+   - tons claros de cor (100–400), usados como texto, viram tons escuros (600–800).
+   O atributo data-theme é aplicado antes da pintura por um script no <head>.
+   ------------------------------------------------------------------ */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-white: #0f172a;
+  --color-slate-50: #020617;
+  --color-slate-100: #0f172a;
+  --color-slate-200: #1e293b;
+  --color-slate-300: #334155;
+  --color-slate-400: #475569;
+  --color-slate-500: #5b6b82;
+  --color-slate-600: #94a3b8;
+  --color-slate-700: #cbd5e1;
+  --color-slate-800: #e2e8f0;
+  --color-slate-900: #f1f5f9;
+  --color-slate-950: #edf2fa;
+  --color-blue-100: var(--color-blue-800);
+  --color-blue-200: var(--color-blue-800);
+  --color-blue-300: var(--color-blue-700);
+  --color-blue-400: var(--color-blue-600);
+  --color-sky-100: var(--color-sky-800);
+  --color-sky-200: var(--color-sky-800);
+  --color-sky-300: var(--color-sky-700);
+  --color-sky-400: var(--color-sky-600);
+  --color-teal-100: var(--color-teal-800);
+  --color-teal-200: var(--color-teal-800);
+  --color-teal-300: var(--color-teal-700);
+  --color-teal-400: var(--color-teal-600);
+  --color-emerald-100: var(--color-emerald-800);
+  --color-emerald-200: var(--color-emerald-800);
+  --color-emerald-300: var(--color-emerald-700);
+  --color-emerald-400: var(--color-emerald-600);
+  --color-rose-100: var(--color-rose-800);
+  --color-rose-200: var(--color-rose-800);
+  --color-rose-300: var(--color-rose-700);
+  --color-rose-400: var(--color-rose-600);
+  --color-amber-100: var(--color-amber-800);
+  --color-amber-200: var(--color-amber-800);
+  --color-amber-300: var(--color-amber-700);
+  --color-amber-400: var(--color-amber-600);
+  --color-purple-100: var(--color-purple-800);
+  --color-purple-200: var(--color-purple-800);
+  --color-purple-300: var(--color-purple-700);
+  --color-purple-400: var(--color-purple-600);
+}
+
+/* Texto branco sobre o gradiente da marca continua branco nos dois temas. */
+:root[data-theme="light"] .bg-brand-gradient {
+  --color-white: #ffffff;
+}
+
+:root[data-theme="light"] body {
+  background-image:
+    radial-gradient(70% 50% at 15% -10%, rgba(37, 99, 235, 0.14), transparent 60%),
+    radial-gradient(55% 45% at 100% 0%, rgba(20, 184, 166, 0.1), transparent 55%),
+    radial-gradient(40% 35% at 50% 110%, rgba(14, 165, 233, 0.06), transparent 60%);
+}
+
+:root[data-theme="light"] .glass {
+  background-color: rgba(255, 255, 255, 0.72);
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="light"] .glass-strong {
+  background-color: rgba(248, 250, 252, 0.88);
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
 body {
   @apply bg-slate-950 font-sans text-slate-100 antialiased;
   /* Glows sutis atrás do glass — profundidade sem poluição visual */

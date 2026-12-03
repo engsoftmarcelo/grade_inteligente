@@ -76,6 +76,13 @@ export function chainSet(id: string): Set<string> {
 /* ------------------------------------------------------------------
    Classificação: o coração do app
    ------------------------------------------------------------------ */
+/** Pré-requisitos que ainda faltam (no modo matrícula, "cursando" conta como aprovado). */
+export function missingPrereqs(subject: Subject, status: StatusMap, planAhead: boolean): string[] {
+  return subject.prerequisites.filter(
+    (id) => status[id] !== "done" && !(planAhead && status[id] === "studying")
+  );
+}
+
 export function classify(
   subject: Subject,
   status: StatusMap,
@@ -98,7 +105,24 @@ export function classify(
 
   const planned = new Set([...basket, ...Object.keys(status).filter(isStudying)]);
   const missingCo = subject.corequisites.filter((id) => !isDone(id) && !planned.has(id));
-  if (missingCo.length) return { kind: "together", missingCo, assumed };
+  if (missingCo.length) {
+    // Um correquisito só pode entrar junto se ele mesmo estiver liberado.
+    // Se algum (ou um correquisito dele) ainda depende de pré-requisito, esta também trava.
+    const bundle = coreqBundle(subject.id, status, planned).filter((id) => id !== subject.id);
+    const blockedCo: string[] = [];
+    const blockers = new Set<string>();
+    for (const id of bundle) {
+      const co = SUBJECT_MAP.get(id);
+      if (!co) continue;
+      const lacking = missingPrereqs(co, status, planAhead);
+      if (lacking.length) {
+        blockedCo.push(id);
+        lacking.forEach((m) => blockers.add(m));
+      }
+    }
+    if (blockedCo.length) return { kind: "blocked", missing: [...blockers], blockedCo };
+    return { kind: "together", missingCo, assumed };
+  }
 
   return { kind: "ready", assumed };
 }
@@ -153,17 +177,48 @@ export interface Forecast {
 }
 
 /**
- * Projeção de formatura: horas restantes ÷ carga escolhida.
- * Se há disciplinas em curso, o semestre atual conta como 1 e abate as horas delas.
+ * Folga da projeção: sobras menores que 10% da carga (ex.: 0,25h na grade de 4522h)
+ * cabem num semestre já existente em vez de criar um semestre a mais.
+ */
+const FORECAST_SLACK = 0.1;
+
+/** Maior cadeia de pré-requisitos entre as pendentes: nenhum ritmo forma antes disso. */
+function pendingChainDepth(pending: Set<string>): number {
+  const memo = new Map<string, number>();
+  const depth = (id: string): number => {
+    const cached = memo.get(id);
+    if (cached !== undefined) return cached;
+    const subject = SUBJECT_MAP.get(id);
+    let d = 1;
+    for (const p of subject?.prerequisites ?? []) if (pending.has(p)) d = Math.max(d, 1 + depth(p));
+    memo.set(id, d);
+    return d;
+  };
+  let max = 0;
+  for (const id of pending) max = Math.max(max, depth(id));
+  return max;
+}
+
+/**
+ * Projeção de formatura.
+ * - Semestres = horas restantes ÷ carga escolhida (com folga), mas nunca menos que a
+ *   maior cadeia de pré-requisitos pendente.
+ * - Se há disciplinas em curso, o semestre atual conta como 1 e abate as horas delas.
  */
 export function graduationForecast(status: StatusMap, load: number, now = new Date()): Forecast | null {
   const hoursLeft = Math.max(0, TOTAL_HOURS - sumHours(idsByStatus(status, "done")));
   if (hoursLeft <= 0) return null;
-  const hoursStudying = sumHours(idsByStatus(status, "studying"));
-  const semesters =
-    hoursStudying > 0
-      ? 1 + Math.ceil(Math.max(0, hoursLeft - hoursStudying) / load)
-      : Math.ceil(hoursLeft / load);
+  const studyingIds = idsByStatus(status, "studying");
+  const hoursStudying = sumHours(studyingIds);
+  const current = hoursStudying > 0 ? 1 : 0;
+
+  const pendingAfter = new Set(
+    SUBJECTS.filter((s) => status[s.id] !== "done" && status[s.id] !== "studying").map((s) => s.id)
+  );
+  const afterHours = Math.max(0, hoursLeft - hoursStudying);
+  const byHours = afterHours > 0 ? Math.max(1, Math.ceil(afterHours / load - FORECAST_SLACK)) : 0;
+  const semesters = current + Math.max(byHours, pendingChainDepth(pendingAfter));
+
   const half = now.getMonth() < 6 ? 1 : 2; // jan–jun = /1, jul–dez = /2
   const index = now.getFullYear() * 2 + (half - 1) + (semesters - 1);
   return { semesters, label: `${Math.floor(index / 2)}/${(index % 2) + 1}` };
@@ -211,6 +266,10 @@ export function suggestSemester(
   let hours = sumHours(picked);
   for (const s of [...failedFirst, ...enrollable]) {
     const add = coreqBundle(s.id, status, planned).filter((id) => !picked.includes(id));
+    // Nunca sugere um pacote com correquisito ainda travado por pré-requisito.
+    if (add.some((id) => id !== s.id && missingPrereqs(SUBJECT_MAP.get(id)!, status, planAhead).length)) {
+      continue;
+    }
     const addHours = sumHours(add);
     if (hours + addHours <= load) {
       for (const id of add) {
@@ -223,6 +282,22 @@ export function suggestSemester(
   return picked;
 }
 
+/**
+ * Tira do plano o que deixou de ser cursável (ex.: o aluno desmarcou um pré-requisito)
+ * e o que ficou sem o correquisito que precisava entrar junto. Repete até estabilizar.
+ */
+export function pruneBasket(status: StatusMap, planAhead: boolean, basket: string[]): string[] {
+  let current = basket.filter((id) => SUBJECT_MAP.has(id) && status[id] !== "done" && status[id] !== "studying");
+  for (;;) {
+    const next = current.filter((id) => {
+      const kind = classify(SUBJECT_MAP.get(id)!, status, planAhead, current).kind;
+      return kind === "ready" || kind === "failed";
+    });
+    if (next.length === current.length) return next;
+    current = next;
+  }
+}
+
 /** "Quase lá": pendentes que dependem de exatamente 1 disciplina. */
 export function nextUnlocks(
   status: StatusMap,
@@ -232,9 +307,7 @@ export function nextUnlocks(
   const out: { subject: Subject; missingId: string }[] = [];
   for (const s of SUBJECTS) {
     if (status[s.id]) continue;
-    const missing = s.prerequisites.filter(
-      (id) => status[id] !== "done" && !(planAhead && status[id] === "studying")
-    );
+    const missing = missingPrereqs(s, status, planAhead);
     if (missing.length === 1) out.push({ subject: s, missingId: missing[0] });
   }
   return out

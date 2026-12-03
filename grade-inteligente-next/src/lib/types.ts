@@ -62,4 +62,6 @@ export interface ClassifyInfo {
   missingCo?: string[];
   /** Pré-requisitos "cursando" assumidos como aprovados (modo matrícula). */
   assumed?: string[];
+  /** Correquisitos que ainda estão travados por pré-requisitos (travam esta também). */
+  blockedCo?: string[];
 }
