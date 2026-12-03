@@ -3,7 +3,7 @@
 /**
  * Cadeia de pré-requisitos desenhada como `git log --graph`:
  * cada disciplina é um commit, cada pré-requisito é um pai e o tempo corre de baixo
- * (1º período) para cima (formatura). O commit em foco aparece como HEAD.
+ * (1º período) para cima (formatura). A disciplina em foco aparece destacada.
  */
 import { motion } from "framer-motion";
 import { useMemo } from "react";
@@ -167,10 +167,10 @@ export function GitGraph({ ids, head = null, onSelect, className = "" }: GitGrap
                 isHead ? "bg-blue-500/10" : ""
               }`}
             >
-              <span className="flex-none text-slate-500">{shortHash(row.id)}</span>
+              <span className="w-6 flex-none text-[11px] text-slate-500">{subject.period}º</span>
               {isHead && (
-                <span className="flex-none rounded bg-blue-500/20 px-1.5 py-px text-[10.5px] font-bold text-blue-300">
-                  HEAD
+                <span className="flex-none rounded bg-blue-500/20 px-1.5 py-px font-sans text-[10.5px] font-bold text-blue-300">
+                  esta
                 </span>
               )}
               <span
@@ -181,10 +181,7 @@ export function GitGraph({ ids, head = null, onSelect, className = "" }: GitGrap
                 {displayName(row.id, customNames)}
               </span>
               <span className={`ml-auto flex-none text-[11px] ${meta.text}`} title={meta.label}>
-                {meta.glyph} <span className="hidden sm:inline">{meta.ci}</span>
-              </span>
-              <span className="hidden flex-none text-[11px] text-slate-500 sm:inline">
-                P{subject.period}
+                {meta.glyph} <span className="hidden sm:inline">{meta.label.toLowerCase()}</span>
               </span>
             </button>
           </motion.li>
@@ -192,14 +189,4 @@ export function GitGraph({ ids, head = null, onSelect, className = "" }: GitGrap
       })}
     </ol>
   );
-}
-
-/** "Hash" curto e estável a partir do id (só decoração, como num git log). */
-function shortHash(id: string): string {
-  let h = 2166136261;
-  for (let i = 0; i < id.length; i++) {
-    h ^= id.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return (h >>> 0).toString(16).padStart(8, "0").slice(0, 7);
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   BookOpen,
@@ -24,7 +24,10 @@ import {
   plural,
   canEnroll,
 } from "@/lib/curriculum";
-import { KIND_META, TRAIL_BRANCH } from "@/lib/ui";
+import { KIND_META } from "@/lib/ui";
+import { TRAIL_DEFS } from "@/lib/curriculum";
+import { DAYS, SCHEDULE, SHIFTS } from "@/data/schedule";
+import { isConcentrated, sectionOptions } from "@/lib/timetable";
 import { StatusBadge } from "@/components/StatusBadge";
 import { GitGraph } from "@/components/GitGraph";
 import type { SubjectStatus } from "@/lib/types";
@@ -52,13 +55,13 @@ const statusActions: {
   },
   {
     value: "failed",
-    label: "Refazer",
+    label: "A refazer",
     icon: RotateCcw,
     classes: "hover:border-rose-400/50 hover:bg-rose-500/10 hover:text-rose-200",
   },
   {
     value: null,
-    label: "Pendente",
+    label: "Não cursada",
     icon: Clock3,
     classes: "hover:border-white/20 hover:bg-white/10 hover:text-slate-100",
   },
@@ -125,6 +128,9 @@ export function CourseSheet() {
   const unlocks = subject ? downstreamCount(subject.id) : 0;
   const inBasket = subject ? basket.includes(subject.id) : false;
   const chain = subject ? chainSet(subject.id) : new Set<string>();
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const prereqRef = useRef<HTMLDivElement>(null);
+  const options = subject ? sectionOptions(subject.id) : [];
 
   return (
     <AnimatePresence>
@@ -158,7 +164,7 @@ export function CourseSheet() {
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     <StatusBadge kind={info.kind} />
                     <span className="font-mono text-xs font-semibold text-slate-500">
-                      P{subject.period} · {subject.period}º período · {subject.hours}h
+                      {subject.period}º período · {subject.hours}h
                     </span>
                   </div>
                   <h2 id="course-sheet-title" className="text-xl font-bold tracking-tight">
@@ -166,7 +172,7 @@ export function CourseSheet() {
                   </h2>
                   <p className="mt-1 text-sm leading-relaxed text-slate-400">
                     {unlocks > 0
-                      ? `Impacto no grafo: libera ${plural(unlocks, "disciplina", "disciplinas")}.`
+                      ? `Destrava ${plural(unlocks, "disciplina", "disciplinas")} à frente.`
                       : "Disciplina de fechamento ou formação complementar."}
                   </p>
                 </div>
@@ -214,10 +220,58 @@ export function CourseSheet() {
                   <BookOpen className="h-4 w-4 text-blue-300" aria-hidden={true} />
                   Ementa curta
                 </h3>
-                <p className="text-sm leading-relaxed text-slate-300">{subject.description}</p>
+                <p
+                  className={cx(
+                    "text-sm leading-relaxed text-slate-300",
+                    expanded !== subject.id && subject.description.length > 220 && "line-clamp-4"
+                  )}
+                >
+                  {subject.description}
+                </p>
+                {subject.description.length > 220 && (
+                  <button
+                    onClick={() => setExpanded(expanded === subject.id ? null : subject.id)}
+                    className="mt-1.5 text-[12.5px] font-bold text-blue-300 hover:underline"
+                  >
+                    {expanded === subject.id ? "Mostrar menos" : "Ler tudo"}
+                  </button>
+                )}
               </section>
 
-              <section className="mt-4 grid gap-3 sm:grid-cols-2">
+              <section className="mt-4 rounded-3xl border border-white/10 bg-white/[0.03] p-4">
+                <h3 className="mb-2 flex items-center gap-2 text-sm font-bold">
+                  <Clock3 className="h-4 w-4 text-sky-300" aria-hidden={true} />
+                  Horários em {SCHEDULE.term}
+                </h3>
+                {isConcentrated(subject.id) ? (
+                  <p className="text-[13px] text-slate-400">Turma concentrada: o horário é combinado com a secretaria.</p>
+                ) : options.length ? (
+                  <ul className="space-y-1.5">
+                    {options.map((o) => (
+                      <li key={o.key} className="flex flex-wrap items-baseline gap-x-2 text-[12.5px]">
+                        <b className="font-mono text-[11.5px] text-sky-300">
+                          {SHIFTS[o.shift].glyph} {SHIFTS[o.shift].label}
+                          {o.turmas.length ? ` · ${o.label.replace("Subturma", "sub")}` : ""}
+                        </b>
+                        <span className="text-slate-300">
+                          {o.meetings
+                            .slice()
+                            .sort((a, b) => a.day - b.day || a.start.localeCompare(b.start))
+                            .map((m) => `${DAYS[m.day - 1].short} ${m.start}`)
+                            .join(" · ")}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-[13px] text-slate-400">
+                    Sem turma publicada para {SCHEDULE.term}. O currículo é novo e o {subject.period}º período
+                    ainda não abriu.
+                  </p>
+                )}
+              </section>
+
+              <section ref={prereqRef} className="mt-4 grid scroll-mt-4 gap-3 sm:grid-cols-2">
                 <InfoBlock
                   title="Pré-requisitos"
                   icon={GitBranch}
@@ -255,15 +309,13 @@ export function CourseSheet() {
                 <InfoBlock title="Trilhas" icon={Sparkles}>
                   {subject.trails.length ? (
                     subject.trails.map((trail) => (
-                      <Chip key={trail}>
-                        ⎇ {TRAIL_BRANCH[trail]}
-                      </Chip>
+                      <Chip key={trail}>{TRAIL_DEFS[trail].label}</Chip>
                     ))
                   ) : (
                     <span className="text-xs text-slate-500">Formacao geral</span>
                   )}
                 </InfoBlock>
-                <InfoBlock title="Skills" icon={Code2}>
+                <InfoBlock title="Habilidades" icon={Code2}>
                   {subject.skills.length ? (
                     subject.skills.map((skill) => <Chip key={skill}>{skill}</Chip>)
                   ) : (
@@ -277,8 +329,8 @@ export function CourseSheet() {
                 open={chain.size <= 14}
               >
                 <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-mono text-[12px] text-slate-400 marker:hidden">
-                  <span className="text-emerald-300">$</span> git log --graph
-                  <span className="text-slate-500">· {plural(chain.size, "commit", "commits")} na cadeia</span>
+                  <span className="text-emerald-300">$</span> cadeia de pré-requisitos
+                  <span className="text-slate-500">· {plural(chain.size, "matéria", "matérias")}</span>
                   <span className="ml-auto transition-transform group-open:rotate-90" aria-hidden="true">
                     ›
                   </span>
@@ -305,7 +357,7 @@ export function CourseSheet() {
                   : {effort.reasons.join(" · ")}.
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {unlocks >= 8 && <Chip>Trava muita coisa</Chip>}
+                  {unlocks >= 8 && <Chip>Destrava muita coisa</Chip>}
                   {subject.deliverable && <Chip>Vai pro portfólio</Chip>}
                   {subject.skills.some((s) => /api/i.test(s)) && <Chip>Tem API</Chip>}
                   {subject.skills.some((s) => /sql|banco|dados/i.test(s)) && <Chip>Tem banco</Chip>}
@@ -329,7 +381,7 @@ export function CourseSheet() {
               </section>
             </div>
 
-            <footer className="grid gap-2 border-t border-white/10 p-4 sm:grid-cols-2 sm:px-6">
+            <footer className="grid grid-cols-2 gap-2 border-t border-white/10 p-3 sm:p-4 sm:px-6">
               <button
                 onClick={() => {
                   focusChain(subject.id);
@@ -337,31 +389,34 @@ export function CourseSheet() {
                 }}
                 className="glass rounded-2xl px-4 py-3 text-sm font-bold text-slate-200 transition-colors hover:bg-white/10"
               >
-                Ver cadeia no mapa
+                Ver cadeia na grade
               </button>
               {inBasket || canEnroll(info.kind) ? (
                 <button
                   onClick={() => {
                     if (inBasket) {
                       removeFromBasket(subject.id);
-                      toast("Removida do semestre");
+                      toast("Removida do plano");
                     } else {
                       const added = addToBasket(subject.id);
-                      toast(added > 1 ? "Adicionada com o correquisito 🤝" : "Adicionada ao semestre 📅");
+                      toast(added > 1 ? "Adicionada ao plano com o correquisito" : "Adicionada ao plano");
                     }
                   }}
                   className="bg-brand-gradient inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold text-white shadow-lg shadow-blue-500/25 transition-[filter] hover:brightness-110"
                 >
                   <CalendarPlus className="h-4 w-4" aria-hidden={true} />
-                  {inBasket ? "Remover do semestre" : "Puxar no semestre"}
+                  {inBasket ? "Tirar do plano" : "Adicionar ao plano"}
+                </button>
+              ) : info.kind === "blocked" ? (
+                <button
+                  onClick={() => prereqRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm font-bold text-slate-300 transition-colors hover:bg-white/10"
+                >
+                  Ver o que falta
                 </button>
               ) : (
                 <p className="flex items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-center text-sm font-semibold text-slate-400">
-                  {info.kind === "done"
-                    ? "Já aprovada ✅"
-                    : info.kind === "studying"
-                      ? "Você está cursando 🎯"
-                      : "Ainda travada: veja os pré-requisitos 🔒"}
+                  {info.kind === "done" ? "Já aprovada" : "Você está cursando"}
                 </p>
               )}
             </footer>

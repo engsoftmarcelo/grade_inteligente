@@ -25,7 +25,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Rumo · Engenharia de Software",
   description:
-    "Planeje sua grade de Engenharia de Software (PUC Minas, matriz 37204): veja o que está liberado, monte o próximo semestre e acompanhe seu caminho até o diploma.",
+    "Planeje sua grade de Engenharia de Software (PUC Minas): veja o que está liberado, monte o próximo semestre e acompanhe seu caminho até o diploma.",
   applicationName: "Rumo",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon.svg", apple: "/icon.svg" },

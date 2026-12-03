@@ -1,5 +1,5 @@
 /**
- * Tipos do domínio: a matriz curricular 37204 (Engenharia de Software, PUC Minas)
+ * Tipos do domínio: a matriz curricular de Engenharia de Software (PUC Minas)
  * e os estados que o aluno atribui a cada disciplina.
  */
 

@@ -66,3 +66,28 @@ describe("horários 2027/1", () => {
     expect(t.placed.map((p) => p.option.shift)).toEqual(["noite"]);
   });
 });
+
+describe("exportação .ics", () => {
+  it("gera um evento semanal por encontro, começando no dia certo", async () => {
+    const { buildIcs, firstWeekday } = await import("@/lib/ics");
+    // 2027-02-08 é segunda; quarta (3) cai em 10/02.
+    expect(firstWeekday("2027-02-08", 3).toISOString().slice(0, 10)).toBe("2027-02-10");
+    expect(firstWeekday("2027-02-10", 1).toISOString().slice(0, 10)).toBe("2027-02-15");
+    const ics = buildIcs(
+      [
+        {
+          id: "x",
+          name: "Cálculo I, turma",
+          detail: "Manhã",
+          meetings: [{ subjectId: "calculo-i", shift: "manha", day: 5, start: "08:50" }],
+        },
+      ],
+      "2027-02-08"
+    );
+    expect(ics).toContain("DTSTART;TZID=America/Sao_Paulo:20270212T085000");
+    expect(ics).toContain("DTEND;TZID=America/Sao_Paulo:20270212T103000");
+    expect(ics).toContain("RRULE:FREQ=WEEKLY;COUNT=18");
+    expect(ics).toContain("SUMMARY:Cálculo I\\, turma");
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(1);
+  });
+});

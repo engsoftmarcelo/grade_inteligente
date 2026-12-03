@@ -1,6 +1,6 @@
 # Rumo
 
-Planejador de grade para quem cursa **Engenharia de Software na PUC Minas** (matriz 37204).
+Planejador de grade para quem cursa **Engenharia de Software na PUC Minas** (campus Lourdes).
 Mostra o que já está liberado, monta o próximo semestre respeitando pré e correquisitos e
 projeta quando você se forma.
 

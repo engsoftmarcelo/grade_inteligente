@@ -1,23 +1,27 @@
 "use client";
 
 /**
- * Dashboard (aba Início): hero com progresso + projeção de formatura,
- * seções "Cursando" (com fechamento de semestre em lote), "Pra refazer",
- * "Liberadas", "Quase lá" e o planejador do próximo semestre.
+ * Dashboard (aba Início): progresso + previsão, próximos passos, "Cursando" (com
+ * fechamento de semestre em lote), "A refazer", "Liberadas" (até o próximo período),
+ * "Quase lá" e um resumo do plano (o planejador completo fica na aba Plano).
  */
 import { motion } from "framer-motion";
-import { Flag } from "lucide-react";
+import { ArrowRight, CalendarClock, Flag, ListChecks } from "lucide-react";
 import {
   SUBJECTS,
   classify,
   downstreamCount,
   idsByStatus,
+  isAhead,
+  nextPeriod,
   nextUnlocks,
+  plural,
+  sumHours,
 } from "@/lib/curriculum";
 import { CourseCard } from "@/components/CourseCard";
+import { NextSteps } from "@/components/NextSteps";
 import { PipelineHero } from "@/components/PipelineHero";
 import { SectionHeader } from "@/components/SectionHeader";
-import { SemesterPlanner } from "@/components/SemesterPlanner";
 import { toast } from "@/components/Toaster";
 import { displayName, useGradeStore } from "@/store/useGradeStore";
 import { useUiStore } from "@/store/useUiStore";
@@ -29,6 +33,7 @@ export function Dashboard() {
   const customNames = useGradeStore((s) => s.customNames);
   const setStatus = useGradeStore((s) => s.setStatus);
   const gotoReady = useUiStore((s) => s.gotoReady);
+  const setTab = useUiStore((s) => s.setTab);
   const openSheet = useUiStore((s) => s.openSheet);
   const reviewOpen = useUiStore((s) => s.reviewOpen);
   const setReviewOpen = useUiStore((s) => s.setReviewOpen);
@@ -36,30 +41,36 @@ export function Dashboard() {
 
   const studying = idsByStatus(status, "studying").map((id) => SUBJECTS.find((s) => s.id === id)!);
   const failed = idsByStatus(status, "failed").map((id) => SUBJECTS.find((s) => s.id === id)!);
-  const ready = SUBJECTS.filter((s) => {
+  const enrollable = SUBJECTS.filter((s) => {
     const k = classify(s, status, planAhead, basket).kind;
     return k === "ready" || k === "together";
-  }).sort((a, b) => downstreamCount(b.id) - downstreamCount(a.id) || a.period - b.period);
+  });
+  const ready = enrollable
+    .filter((s) => !isAhead(s, status))
+    .sort((a, b) => a.period - b.period || downstreamCount(b.id) - downstreamCount(a.id));
+  const aheadCount = enrollable.length - ready.length;
+  const window = nextPeriod(status);
   const almost = nextUnlocks(status, planAhead);
 
-  const resolveReview = (id: string, s: "done" | "failed") => {
+  const resolveReview = (id: string, s: "done" | "failed" | null) => {
     setStatus(id, s);
     const remaining = idsByStatus(useGradeStore.getState().status, "studying").length;
     if (remaining === 0) {
       setReviewOpen(false);
-      toast("Semestre fechado! 🎉 Bora planejar o próximo.");
+      toast("Semestre fechado. Hora de planejar o próximo.");
     }
   };
 
   return (
     <div className="flex flex-col gap-8">
       <PipelineHero />
+      <NextSteps />
 
       {/* ---------------- CURSANDO / FECHAR SEMESTRE ---------------- */}
       {studying.length > 0 && (
         <section>
           <SectionHeader
-            comment={reviewOpen ? "como foi cada job deste semestre?" : "jobs em execução neste semestre"}
+            comment={reviewOpen ? "como foi cada matéria deste semestre?" : "matérias em curso neste semestre"}
             title={reviewOpen ? "Fechando o semestre" : "Cursando agora"}
             glyph={reviewOpen ? "⚑" : "⟳"}
             glyphClass="text-purple-300"
@@ -95,7 +106,14 @@ export function Dashboard() {
                       onClick={() => resolveReview(s.id, "failed")}
                       className="glass flex-1 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors hover:bg-rose-500/15 hover:text-rose-300 sm:flex-none"
                     >
-                      ✗ Refazer
+                      ✗ Reprovei
+                    </button>
+                    <button
+                      onClick={() => resolveReview(s.id, null)}
+                      title="Trancou ou desistiu: volta a ficar como não cursada"
+                      className="glass flex-1 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-200 sm:flex-none"
+                    >
+                      Tranquei
                     </button>
                   </span>
                 </motion.div>
@@ -123,8 +141,8 @@ export function Dashboard() {
       {failed.length > 0 && (
         <section>
           <SectionHeader
-            comment="jobs que falharam travam toda a cadeia: encaixe primeiro"
-            title="Pra refazer"
+            comment="reprovadas travam a cadeia: encaixe primeiro"
+            title="A refazer"
             glyph="✗"
             glyphClass="text-rose-300"
             count={failed.length}
@@ -140,8 +158,8 @@ export function Dashboard() {
       {/* ---------------- LIBERADAS ---------------- */}
       <section>
         <SectionHeader
-          comment="pré-requisitos ok: na fila para matrícula, as que destravam mais vêm primeiro"
-          title="Liberadas pra você"
+          comment={`pré-requisitos cumpridos, até o ${window}º período`}
+          title="Liberadas para você"
           glyph="▶"
           count={ready.length}
         />
@@ -152,18 +170,25 @@ export function Dashboard() {
                 <CourseCard key={s.id} subject={s} showAdd />
               ))}
             </div>
-            {ready.length > 6 && (
+            {(ready.length > 6 || aheadCount > 0) && (
               <button
                 onClick={gotoReady}
-                className="glass mt-3 w-full rounded-xl px-4 py-2.5 text-sm font-bold text-slate-200 transition-colors hover:bg-white/10"
+                className="glass mt-3 flex w-full flex-wrap items-center justify-center gap-x-1.5 rounded-xl px-4 py-2.5 text-center text-sm font-bold text-slate-200 transition-colors hover:bg-white/10"
               >
-                Ver todas as {ready.length} no mapa →
+                {ready.length > 6 ? `Ver todas as ${ready.length} na grade` : "Ver na grade"}
+                {aheadCount > 0 && (
+                  <span className="font-normal text-slate-400">
+                    {" "}
+                    · +{aheadCount} sem pré-requisito de períodos à frente
+                  </span>
+                )}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
           </>
         ) : (
           <p className="glass rounded-2xl px-4 py-3 text-sm text-slate-400">
-            Nenhuma liberada ainda — marque o que você já fez pra desbloquear.
+            Nenhuma liberada ainda. Marque o que você já fez para destravar.
           </p>
         )}
       </section>
@@ -172,7 +197,7 @@ export function Dashboard() {
       {almost.length > 0 && (
         <section>
           <SectionHeader
-            comment="falta 1 dependência para estas entrarem na fila"
+            comment="falta 1 pré-requisito para estas liberarem"
             title="Quase lá"
             glyph="◔"
             glyphClass="text-amber-300"
@@ -211,15 +236,37 @@ export function Dashboard() {
         </section>
       )}
 
-      {/* ---------------- PLANEJADOR ---------------- */}
-      <section>
-        <SemesterPlanner />
+      {/* ---------------- RESUMO DO PLANO ---------------- */}
+      <section className="glass flex flex-col gap-3 rounded-3xl p-5 sm:flex-row sm:items-center">
+        <span className="grid h-10 w-10 flex-none place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-rose-300">
+          <ListChecks className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="code-comment">{"// plano.md"}</p>
+          <h2 className="text-[15px] font-bold">
+            {basket.length
+              ? `Próximo semestre: ${plural(basket.length, "matéria", "matérias")}, ${sumHours(basket)}h`
+              : "Seu próximo semestre ainda está vazio"}
+          </h2>
+        </div>
+        <div className="flex flex-none gap-2">
+          <button
+            onClick={() => setTab("plano")}
+            className="glass rounded-xl px-4 py-2 text-[13px] font-bold text-slate-200 transition-colors hover:bg-white/10"
+          >
+            {basket.length ? "Abrir plano" : "Montar plano"}
+          </button>
+          {basket.length > 0 && (
+            <button
+              onClick={() => setTab("horario")}
+              className="bg-brand-gradient inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[13px] font-bold text-white transition-[filter] hover:brightness-110"
+            >
+              <CalendarClock className="h-4 w-4" aria-hidden="true" /> Horário
+            </button>
+          )}
+        </div>
       </section>
 
-      {/* rodapé decorativo */}
-      <p className="pb-2 text-center font-mono text-[11px] text-slate-600">
-        {"// matriz 37204 · engenharia de software · puc minas"}
-      </p>
     </div>
   );
 }

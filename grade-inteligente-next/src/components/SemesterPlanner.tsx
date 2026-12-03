@@ -11,6 +11,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Sparkles, X } from "lucide-react";
 import {
   SUBJECT_MAP,
+  TRAIL_DEFS,
   classify,
   downstreamCount,
   effortInfo,
@@ -33,6 +34,7 @@ export function SemesterPlanner() {
   const clearBasket = useGradeStore((s) => s.clearBasket);
   const suggest = useGradeStore((s) => s.suggest);
   const gotoReady = useUiStore((s) => s.gotoReady);
+  const trail = useGradeStore((s) => s.trail);
 
   const hours = sumHours(basket);
   const pct = Math.min(100, Math.round((hours / load) * 100));
@@ -60,7 +62,7 @@ export function SemesterPlanner() {
     <div className="glass rounded-3xl p-5 sm:p-6">
       <header className="mb-4 flex items-center justify-between gap-3">
         <div>
-          <p className="code-comment">{"// sprint do próximo semestre"}</p>
+          <p className="code-comment">{"// plano do próximo semestre"}</p>
           <h2 className="mt-0.5 flex items-center gap-2 text-lg font-bold tracking-tight">
             <span aria-hidden="true" className="font-mono text-base text-rose-300">
               ≡
@@ -87,7 +89,7 @@ export function SemesterPlanner() {
             setPlanAhead(e.target.checked);
             toast(
               e.target.checked
-                ? "Modo matrícula ligado 🔮 Planejando como se você passasse em tudo."
+                ? "Modo matrícula ligado: planejando como se você passasse no que está cursando"
                 : "Modo matrícula desligado"
             );
           }}
@@ -103,10 +105,16 @@ export function SemesterPlanner() {
           />
         </span>
         <span className="text-[12.5px] leading-snug text-slate-400">
-          <b className="text-slate-200">Modo matrícula</b> — considerar que vou passar no que
+          <b className="text-slate-200">Modo matrícula:</b> considerar que vou passar no que
           estou cursando
         </span>
       </label>
+
+      {trail && (
+        <p className="mb-4 font-mono text-[11.5px] text-purple-300">
+          {`// sugestão priorizando a trilha ${TRAIL_DEFS[trail].label}`}
+        </p>
+      )}
 
       {/* Presets de carga */}
       <div className="mb-4 grid grid-cols-3 gap-2">
@@ -205,10 +213,12 @@ export function SemesterPlanner() {
           </AnimatePresence>
         </div>
       ) : (
-        <p className="mb-4 text-[13px] text-slate-400">
-          Toque em <b className="text-slate-200">Puxar no semestre</b> nas matérias liberadas, ou
-          peça uma sugestão automática (<span className="kbd">Ctrl</span> <span className="kbd">K</span>).
-        </p>
+        <div className="mb-4 rounded-2xl border border-dashed border-white/15 p-4 text-[13px] leading-relaxed text-slate-400">
+          <b className="block text-slate-200">Nenhuma matéria no plano ainda</b>
+          Toque em <b className="text-slate-200">Sugerir matérias</b> e o Rumo escolhe as liberadas do
+          seu período que cabem no ritmo, com as reprovadas primeiro. Ou adicione uma a uma pelo
+          botão <b className="text-slate-200">Plano</b> nos cards da grade.
+        </div>
       )}
 
       {/* Ações */}

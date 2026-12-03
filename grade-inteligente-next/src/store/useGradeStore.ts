@@ -19,8 +19,9 @@ import {
   suggestSemester,
   type StatusMap,
 } from "@/lib/curriculum";
-import type { SubjectStatus } from "@/lib/types";
+import type { SubjectStatus, TrailId } from "@/lib/types";
 import type { Shift } from "@/data/schedule";
+import { autoArrange } from "@/lib/timetable";
 
 /** Cargas por semestre calibradas pela matriz real (média ~565h/período). */
 export const LOADS = [
@@ -44,6 +45,8 @@ interface GradeState {
   shift: Shift;
   /** Turma escolhida por disciplina na grade horária (id -> chave da opção). */
   sections: Record<string, string>;
+  /** Trilha de carreira que a sugestão prioriza (null = nenhuma). */
+  trail: TrailId | null;
   /** true depois da primeira interação (controla o onboarding). */
   touched: boolean;
   /** true quando o persist terminou de hidratar (evita mismatch de SSR). */
@@ -51,7 +54,12 @@ interface GradeState {
 
   setStatus: (id: string, status: SubjectStatus | null) => void;
   fillUntilPeriod: (period: number) => void;
+  /** Marca todas as disciplinas de um período como aprovadas. */
+  markPeriodDone: (period: number) => void;
+  /** Boas-vindas: aprova tudo antes do período informado e salva turno e ritmo. */
+  completeOnboarding: (setup: { period: number; shift: Shift; load: number }) => void;
   startFresh: () => void;
+  setTrail: (trail: TrailId | null) => void;
   addToBasket: (id: string) => number;
   removeFromBasket: (id: string) => void;
   clearBasket: () => void;
@@ -110,6 +118,12 @@ function sanitizeSections(input: unknown): Record<string, string> {
   return clean;
 }
 
+function sanitizeTrail(input: unknown): TrailId | null {
+  return typeof input === "string" && SUBJECTS.some((s) => s.trails.includes(input as TrailId))
+    ? (input as TrailId)
+    : null;
+}
+
 function sanitizeLoad(input: unknown, fallback: number): number {
   return LOADS.some((item) => item.id === input) ? (input as number) : fallback;
 }
@@ -143,6 +157,7 @@ export const useGradeStore = create<GradeState>()(
       load: 565,
       shift: "manha",
       sections: {},
+      trail: null,
       touched: false,
       hydrated: false,
 
@@ -164,7 +179,28 @@ export const useGradeStore = create<GradeState>()(
           return { status: next, basket: pruneBasket(next, s.planAhead, s.basket), touched: true };
         }),
 
+      markPeriodDone: (period) =>
+        set((s) => {
+          const next = { ...s.status };
+          for (const subject of SUBJECTS) if (subject.period === period) next[subject.id] = "done";
+          return { status: next, basket: pruneBasket(next, s.planAhead, s.basket), touched: true };
+        }),
+
+      completeOnboarding: ({ period, shift, load }) =>
+        set((s) => {
+          const next = { ...s.status };
+          for (const subject of SUBJECTS) if (subject.period < period) next[subject.id] = "done";
+          return {
+            status: next,
+            basket: pruneBasket(next, s.planAhead, s.basket),
+            shift,
+            load: sanitizeLoad(load, s.load),
+            touched: true,
+          };
+        }),
+
       startFresh: () => set({ touched: true }),
+      setTrail: (trail) => set({ trail }),
 
       addToBasket: (id) => {
         const s = get();
@@ -172,7 +208,9 @@ export const useGradeStore = create<GradeState>()(
         if (!subject || !canEnroll(classify(subject, s.status, s.planAhead, s.basket).kind)) return 0;
         const planned = new Set([...s.basket, ...idsByStatus(s.status, "studying")]);
         const bundle = coreqBundle(id, s.status, planned);
-        set({ basket: [...s.basket, ...bundle.filter((b) => !s.basket.includes(b))] });
+        const basket = [...s.basket, ...bundle.filter((b) => !s.basket.includes(b))];
+        // Já encaixa a turma das matérias novas no horário, evitando choques.
+        set({ basket, sections: autoArrange(basket, s.shift, s.sections) });
         return bundle.length;
       },
 
@@ -184,9 +222,9 @@ export const useGradeStore = create<GradeState>()(
 
       suggest: () => {
         const s = get();
-        const picked = suggestSemester(s.status, s.planAhead, s.basket, s.load);
+        const picked = suggestSemester(s.status, s.planAhead, s.basket, s.load, s.trail);
         const grew = picked.length > s.basket.length;
-        set({ basket: picked });
+        set({ basket: picked, sections: autoArrange(picked, s.shift, s.sections) });
         return grew;
       },
 
@@ -220,13 +258,22 @@ export const useGradeStore = create<GradeState>()(
           load: sanitizeLoad(p.load, get().load),
           shift: sanitizeShift(p.shift, get().shift),
           sections: sanitizeSections(p.sections),
+          trail: sanitizeTrail(p.trail),
           touched: true,
         });
         return true;
       },
 
       reset: () =>
-        set({ status: {}, basket: [], customNames: {}, planAhead: false, sections: {}, touched: false }),
+        set({
+          status: {},
+          basket: [],
+          customNames: {},
+          planAhead: false,
+          sections: {},
+          trail: null,
+          touched: false,
+        }),
     }),
     {
       // Chave mantida do nome antigo ("Grade Inteligente") para preservar o progresso salvo.
@@ -241,6 +288,7 @@ export const useGradeStore = create<GradeState>()(
         load: state.load,
         shift: state.shift,
         sections: state.sections,
+        trail: state.trail,
         touched: state.touched,
       }),
     }

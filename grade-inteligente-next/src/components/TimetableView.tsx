@@ -6,8 +6,8 @@
  * onde cada aula cai e aponta choques, que podem ser resolvidos com um clique.
  */
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, CalendarPlus, Plus, Wand2 } from "lucide-react";
-import { useMemo } from "react";
+import { AlertTriangle, CalendarArrowDown, CircleHelp, Plus, Printer, Wand2 } from "lucide-react";
+import { useMemo, useState } from "react";
 import { DAYS, SCHEDULE, SHIFTS, SLOT_MINUTES, type Shift } from "@/data/schedule";
 import { SUBJECTS, canEnroll, classify, plural } from "@/lib/curriculum";
 import {
@@ -18,12 +18,16 @@ import {
   sectionOptions,
   visibleShifts,
 } from "@/lib/timetable";
+import { buildIcs } from "@/lib/ics";
 import { SectionHeader } from "@/components/SectionHeader";
 import { toast } from "@/components/Toaster";
 import { displayName, useGradeStore } from "@/store/useGradeStore";
 import { useUiStore } from "@/store/useUiStore";
 
 /** Cores por matéria (classes completas para o Tailwind enxergar). */
+/** Início das aulas sugerido para exportar a agenda (o aluno ajusta). */
+const DEFAULT_TERM_START = "2027-02-08";
+
 const TONES = [
   { block: "border-blue-400/40 bg-blue-500/15 text-blue-100", dot: "bg-blue-400" },
   { block: "border-teal-400/40 bg-teal-500/15 text-teal-100", dot: "bg-teal-400" },
@@ -95,17 +99,42 @@ export function TimetableView() {
   };
 
   const hours = Math.round((timetable.weeklySlots * SLOT_MINUTES) / 60);
+  const [termStart, setTermStart] = useState(DEFAULT_TERM_START);
+
+  // Dias da semana sem nenhuma aula (bom para estágio ou trabalho).
+  const freeDays = DAYS.filter(
+    (day) => !timetable.placed.some(({ option }) => option.meetings.some((m) => m.day === day.id))
+  );
+
+  const exportIcs = () => {
+    const ics = buildIcs(
+      timetable.placed.map(({ id, option }) => ({
+        id,
+        name: displayName(id, customNames),
+        detail: `${SHIFTS[option.shift].label} · ${option.label} · ${SCHEDULE.source}`,
+        meetings: option.meetings,
+      })),
+      termStart
+    );
+    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `horario-${SCHEDULE.term.replace("/", "-")}.ics`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("Calendário baixado: abra o arquivo para importar na sua agenda");
+  };
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 2xl:grid-cols-[minmax(0,1fr)_340px]">
-      <section className="glass min-w-0 rounded-3xl p-4 sm:p-6">
+      <section className="glass print-area min-w-0 rounded-3xl p-4 sm:p-6">
         <SectionHeader
           comment={`grade semanal · ${SCHEDULE.term}`}
           title="Montar minha grade"
           glyph="◷"
           glyphClass="text-sky-300"
           action={
-            <div role="radiogroup" aria-label="Turno preferido" className="flex rounded-xl border border-white/10 p-0.5">
+            <div role="radiogroup" aria-label="Turno preferido" className="no-print flex rounded-xl border border-white/10 p-0.5">
               {(Object.keys(SHIFTS) as Shift[]).map((id) => (
                 <button
                   key={id}
@@ -139,10 +168,15 @@ export function TimetableView() {
               ? `✗ ${plural(timetable.clashes.length, "choque", "choques")}`
               : "✓ sem choques"}
           </span>
+          {freeDays.length > 0 && freeDays.length < 5 && (
+            <span className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-slate-300">
+              livre: {freeDays.map((d) => d.label.toLowerCase()).join(", ")}
+            </span>
+          )}
           {timetable.placed.length > 1 && (
             <button
               onClick={arrange}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-brand-gradient px-3 py-1.5 font-sans text-[12px] font-bold text-white shadow-lg shadow-blue-500/20 transition-[filter] hover:brightness-110"
+              className="no-print ml-auto inline-flex items-center gap-1.5 rounded-lg bg-brand-gradient px-3 py-1.5 font-sans text-[12px] font-bold text-white shadow-lg shadow-blue-500/20 transition-[filter] hover:brightness-110"
             >
               <Wand2 className="h-3.5 w-3.5" aria-hidden={true} />
               {timetable.clashes.length ? "Resolver choques" : "Reorganizar"}
@@ -172,7 +206,7 @@ export function TimetableView() {
                     return (
                       <div
                         key={day.id}
-                        className={`flex min-h-[76px] flex-col gap-1 rounded-xl border p-1 ${
+                        className={`print-block flex min-h-[76px] flex-col gap-1 rounded-xl border p-1 ${
                           clash ? "border-rose-400/60 bg-rose-500/[0.07]" : "border-white/[0.06] bg-white/[0.02]"
                         }`}
                       >
@@ -216,13 +250,13 @@ export function TimetableView() {
           <div className="mt-4 rounded-2xl border border-dashed border-white/15 p-5 text-center">
             <p className="text-sm text-slate-300">Seu plano está vazio, então a grade também.</p>
             <p className="mt-1 text-[13px] text-slate-500">
-              Puxe matérias aqui ao lado ou peça uma sugestão de semestre.
+              Adicione matérias aqui ao lado ou peça uma sugestão de semestre.
             </p>
             <button
               onClick={() => {
                 const grew = suggest();
                 settle();
-                toast(grew ? "Semestre sugerido e encaixado na grade ✨" : "Nada novo para sugerir agora");
+                toast(grew ? "Semestre sugerido e encaixado na grade" : "Nada novo para sugerir agora");
               }}
               className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-brand-gradient px-4 py-2 text-sm font-bold text-white"
             >
@@ -231,8 +265,36 @@ export function TimetableView() {
           </div>
         )}
 
+        {timetable.placed.length > 0 && (
+          <div className="no-print mt-4 flex flex-wrap items-end gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+            <label className="flex flex-col gap-1 text-[11.5px] font-bold text-slate-400">
+              Início das aulas
+              <input
+                type="date"
+                value={termStart}
+                onChange={(e) => e.target.value && setTermStart(e.target.value)}
+                className="rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1.5 font-mono text-[12.5px] text-slate-100"
+              />
+            </label>
+            <button
+              onClick={exportIcs}
+              className="glass inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[12.5px] font-bold text-slate-200 hover:bg-white/10"
+            >
+              <CalendarArrowDown className="h-4 w-4" aria-hidden={true} /> Baixar para a agenda (.ics)
+            </button>
+            <button
+              onClick={() => window.print()}
+              className="glass inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[12.5px] font-bold text-slate-200 hover:bg-white/10"
+            >
+              <Printer className="h-4 w-4" aria-hidden={true} /> Imprimir / PDF
+            </button>
+            <p className="w-full text-[11.5px] leading-relaxed text-slate-500">
+              Confira a data no calendário acadêmico da PUC. A agenda repete cada aula por 18 semanas.
+            </p>
+          </div>
+        )}
+
         <p className="mt-4 text-[12px] leading-relaxed text-slate-500">
-          <span className="font-mono">{"// "}</span>
           Fonte: {SCHEDULE.source}. Sem aulas aos sábados. Aulas da mesma grade oficial que dividem
           a célula (como as práticas de uma subturma) não contam como choque.
         </p>
@@ -296,20 +358,27 @@ export function TimetableView() {
                 <p className="mt-1 font-mono text-[11px] text-amber-300/90">turma concentrada · horário com a secretaria</p>
               </li>
             ))}
-            {timetable.notOffered.map((id) => (
-              <li key={id} className="rounded-2xl border border-dashed border-white/10 p-3 text-[13px] text-slate-400">
-                <b>{displayName(id, customNames)}</b>
-                <p className="mt-1 font-mono text-[11px] text-slate-500">
-                  sem horário publicado para {SCHEDULE.term}
-                </p>
-              </li>
-            ))}
           </ul>
+          {timetable.notOffered.length > 0 && (
+            <details className="mt-3 rounded-2xl border border-dashed border-white/10 p-3 text-[13px] text-slate-400">
+              <summary className="cursor-pointer font-bold">
+                {plural(timetable.notOffered.length, "matéria", "matérias")} sem turma em {SCHEDULE.term}
+              </summary>
+              <ul className="mt-2 space-y-1">
+                {timetable.notOffered.map((id) => (
+                  <li key={id}>{displayName(id, customNames)}</li>
+                ))}
+              </ul>
+              <p className="mt-2 text-[11.5px] text-slate-500">
+                O currículo é novo: só o 1º ao 3º período têm horário publicado.
+              </p>
+            </details>
+          )}
         </section>
 
         {addable.length > 0 && (
           <section className="glass rounded-3xl p-5">
-            <SectionHeader comment="liberadas e com turma em 2027/1" title="Puxar matéria" count={addable.length} />
+            <SectionHeader comment="liberadas e com turma em 2027/1" title="Adicionar matéria" count={addable.length} />
             <ul className="thin-scroll max-h-80 space-y-1.5 overflow-y-auto pr-1">
               {addable.map((s) => (
                 <li key={s.id}>
@@ -333,13 +402,16 @@ export function TimetableView() {
           </section>
         )}
 
-        <section className="glass rounded-3xl p-5 text-[12.5px] leading-relaxed text-slate-400">
-          <p className="mb-1 flex items-center gap-2 font-bold text-slate-200">
-            <CalendarPlus className="h-4 w-4 text-sky-300" aria-hidden={true} /> Como funciona
+        <details className="glass rounded-3xl p-4 text-[12.5px] leading-relaxed text-slate-400">
+          <summary className="flex cursor-pointer list-none items-center gap-2 font-bold text-slate-200">
+            <CircleHelp className="h-4 w-4 text-sky-300" aria-hidden={true} /> Como funciona
+          </summary>
+          <p className="mt-2">
+            Escolha o turno, adicione as matérias e o Rumo distribui as turmas. Quem refaz matéria ou
+            adianta período pode misturar turnos: troque a turma de qualquer matéria e veja os choques
+            na hora.
           </p>
-          Escolha o turno, puxe as matérias e o Rumo distribui as turmas. Quem refaz matéria ou adianta
-          período pode misturar turnos: troque a turma de qualquer matéria e veja os choques na hora.
-        </section>
+        </details>
       </aside>
     </div>
   );
