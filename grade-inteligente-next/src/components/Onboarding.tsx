@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Boas-vindas na primeira visita: três perguntas rápidas (período, turno e ritmo)
+ * Boas-vindas na primeira visita: três perguntas rápidas (período e currículo, turno e ritmo)
  * que já marcam como aprovado tudo antes do período informado. Some para sempre
  * depois de concluir ou pular (o perfil fica "touched").
  */
@@ -9,9 +9,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Compass } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SHIFTS, type Shift } from "@/data/schedule";
-import { PERIODS } from "@/lib/curriculum";
+import { LAST_PERIOD_OF_04, curriculumForPeriod } from "@/data/curriculum";
+import { CURRICULA } from "@/lib/curriculum";
+import type { CurriculumId } from "@/lib/types";
 import { toast } from "@/components/Toaster";
-import { LOADS, useGradeStore } from "@/store/useGradeStore";
+import { loadsOf, useGradeStore } from "@/store/useGradeStore";
 
 const STEPS = ["Período", "Turno", "Ritmo"] as const;
 
@@ -28,7 +30,12 @@ function Wizard() {
   const [step, setStep] = useState(0);
   const [period, setPeriod] = useState(1);
   const [shift, setShift] = useState<Shift>("manha");
-  const [load, setLoad] = useState(565);
+  // Índice do ritmo: as horas de cada um mudam com o currículo.
+  const [pace, setPace] = useState(1);
+  // null = o currículo do período escolhido.
+  const [override, setOverride] = useState<CurriculumId | null>(null);
+  const curriculum = override ?? curriculumForPeriod(period);
+  const loads = loadsOf(curriculum);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -44,7 +51,7 @@ function Wizard() {
   }, [startFresh]);
 
   const finish = () => {
-    completeOnboarding({ period, shift, load });
+    completeOnboarding({ curriculum, period, shift, load: loads[pace].id });
     toast(
       period > 1
         ? `Pronto: matérias até o ${period - 1}º período marcadas como aprovadas`
@@ -103,13 +110,16 @@ function Wizard() {
           <fieldset>
             <legend className="mb-3 text-[15px] font-bold">Qual período você vai cursar agora?</legend>
             <div className="grid grid-cols-4 gap-2">
-              {PERIODS.map((p) => (
+              {CURRICULA[curriculum].periods.map((p) => (
                 <button
                   key={p}
                   data-autofocus={p === period ? "" : undefined}
                   aria-pressed={period === p}
                   aria-label={`${p}º período`}
-                  onClick={() => setPeriod(p)}
+                  onClick={() => {
+                    setPeriod(p);
+                    setOverride(null);
+                  }}
                   className={`${option(period === p)} text-center text-base`}
                 >
                   {p}º
@@ -119,7 +129,27 @@ function Wizard() {
             <p className="mt-3 text-[12.5px] leading-relaxed text-slate-400">
               {period === 1
                 ? "Calouro: começa com tudo em aberto."
-                : `Vamos marcar as matérias do 1º ao ${period - 1}º período como aprovadas. Reprovações e optativas você ajusta depois na grade.`}
+                : `Vamos marcar ${period === 2 ? "as matérias do 1º período" : `as matérias do 1º ao ${period - 1}º período`} como aprovadas. Reprovações e optativas você ajusta depois na grade.`}
+            </p>
+            <div className="mt-4 flex gap-2" role="radiogroup" aria-label="Currículo">
+              {(["04", "03"] as const).map((id) => (
+                <button
+                  key={id}
+                  role="radio"
+                  aria-checked={curriculum === id}
+                  onClick={() => setOverride(id)}
+                  className={`${option(curriculum === id)} flex-1 !py-2 text-[13px]`}
+                >
+                  {CURRICULA[id].label}
+                  <span className="block font-mono text-[11px] font-medium text-slate-500">
+                    {CURRICULA[id].weeks} semanas
+                  </span>
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-[12px] leading-relaxed text-slate-500">
+              Em 2027/1, até o {LAST_PERIOD_OF_04}º período vale o 04 e do {LAST_PERIOD_OF_04 + 1}º em diante, o 03.
+              Dá para trocar depois no perfil.
             </p>
           </fieldset>
         )}
@@ -138,13 +168,15 @@ function Wizard() {
                 >
                   {SHIFTS[id].glyph} {SHIFTS[id].label}
                   <span className="block font-mono text-[11px] font-medium text-slate-500">
-                    {SHIFTS[id].slots[0].start}–{SHIFTS[id].slots[SHIFTS[id].slots.length - 1].end}
+                    {SHIFTS[id].hours}
                   </span>
                 </button>
               ))}
             </div>
             <p className="mt-3 text-[12.5px] leading-relaxed text-slate-400">
-              Usado para montar o horário. Dá para misturar turnos depois, matéria por matéria.
+              {curriculum === "03" && period >= 5 && shift === "manha"
+                ? "Em 2027/1, o 5º ao 8º período só tem turma à noite em Lourdes."
+                : "Usado para montar o horário. Dá para misturar turnos depois, matéria por matéria."}
             </p>
           </fieldset>
         )}
@@ -153,13 +185,13 @@ function Wizard() {
           <fieldset>
             <legend className="mb-3 text-[15px] font-bold">Quantas horas por semestre?</legend>
             <div className="grid grid-cols-3 gap-2">
-              {LOADS.map((l) => (
+              {loads.map((l, i) => (
                 <button
                   key={l.id}
-                  data-autofocus={l.id === load ? "" : undefined}
-                  aria-pressed={load === l.id}
-                  onClick={() => setLoad(l.id)}
-                  className={`${option(load === l.id)} text-center`}
+                  data-autofocus={i === pace ? "" : undefined}
+                  aria-pressed={i === pace}
+                  onClick={() => setPace(i)}
+                  className={`${option(i === pace)} text-center`}
                 >
                   {l.label}
                   <span className="block font-mono text-[10.5px] font-medium text-slate-500">{l.note}</span>

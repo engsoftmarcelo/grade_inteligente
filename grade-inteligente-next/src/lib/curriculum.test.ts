@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  SUBJECTS,
+  CURRICULA,
   SUBJECT_MAP,
-  TOTAL_HOURS,
   canEnroll,
   chainSet,
   classify,
@@ -19,6 +18,9 @@ import {
   type StatusMap,
 } from "@/lib/curriculum";
 import { buildGitGraph, jobCounts, pipelineStages, stageState } from "@/lib/pipeline";
+
+const GRADE = CURRICULA["04"];
+const SUBJECTS = GRADE.subjects;
 
 const subject = (id: string) => {
   const s = SUBJECT_MAP.get(id);
@@ -40,7 +42,7 @@ describe("dados da matriz", () => {
   });
 
   it("a carga total bate com a soma das disciplinas", () => {
-    expect(sumHours(SUBJECTS.map((s) => s.id))).toBe(TOTAL_HOURS);
+    expect(sumHours(SUBJECTS.map((s) => s.id))).toBe(GRADE.totalHours);
   });
 });
 
@@ -112,7 +114,7 @@ describe("classify", () => {
 describe("suggestSemester", () => {
   it("respeita a carga escolhida", () => {
     for (const load of [420, 565, 700]) {
-      const picked = suggestSemester(doneUntil(2), false, [], load);
+      const picked = suggestSemester(GRADE, doneUntil(2), false, [], load);
       expect(sumHours(picked)).toBeLessThanOrEqual(load);
       expect(picked.length).toBeGreaterThan(0);
     }
@@ -121,7 +123,7 @@ describe("suggestSemester", () => {
   it("só sugere disciplinas cursáveis e sem pré-requisito pendente", () => {
     for (const period of [0, 1, 3, 5, 7]) {
       const st = doneUntil(period);
-      for (const id of suggestSemester(st, false, [], 565)) {
+      for (const id of suggestSemester(GRADE, st, false, [], 565)) {
         expect(missingPrereqs(subject(id), st, false), id).toEqual([]);
       }
     }
@@ -129,20 +131,20 @@ describe("suggestSemester", () => {
 
   it("prioriza reprovadas", () => {
     const st: StatusMap = { ...doneUntil(2), "introducao-a-algoritmos": "failed" };
-    expect(suggestSemester(st, false, [], 565)[0]).toBe("introducao-a-algoritmos");
+    expect(suggestSemester(GRADE, st, false, [], 565)[0]).toBe("introducao-a-algoritmos");
   });
 
   it("mantém o que já está no plano", () => {
     const st = doneUntil(1);
     const ready = SUBJECTS.find((s) => classify(s, st, false, []).kind === "ready")!;
-    expect(suggestSemester(st, false, [ready.id], 565)).toContain(ready.id);
+    expect(suggestSemester(GRADE, st, false, [ready.id], 565)).toContain(ready.id);
   });
 
   it("seguir a sugestão sempre forma (sem travar)", () => {
     const st: StatusMap = {};
     let semesters = 0;
     while (Object.keys(st).length < SUBJECTS.length && semesters < 20) {
-      const picked = suggestSemester(st, false, [], 565);
+      const picked = suggestSemester(GRADE, st, false, [], 565);
       expect(picked.length, `semestre ${semesters + 1}`).toBeGreaterThan(0);
       for (const id of picked) st[id] = "done";
       semesters++;
@@ -155,54 +157,54 @@ describe("graduationForecast", () => {
   const march = new Date("2026-03-15");
 
   it("no ritmo Normal, a grade completa leva 8 semestres", () => {
-    expect(graduationForecast({}, 565, march)?.semesters).toBe(8);
+    expect(graduationForecast(GRADE, {}, 565, march)?.semesters).toBe(8);
   });
 
   it("acompanha o avanço período a período no ritmo Normal", () => {
     for (const period of [1, 2, 3, 4, 5, 6, 7]) {
-      expect(graduationForecast(doneUntil(period), 565, march)?.semesters, `após ${period}º`).toBe(
+      expect(graduationForecast(GRADE, doneUntil(period), 565, march)?.semesters, `após ${period}º`).toBe(
         8 - period
       );
     }
   });
 
   it("ritmo acelerado não fura a cadeia de pré-requisitos", () => {
-    expect(graduationForecast({}, 700, march)?.semesters).toBe(8);
+    expect(graduationForecast(GRADE, {}, 700, march)?.semesters).toBe(8);
   });
 
   it("ritmo leve leva mais tempo", () => {
-    expect(graduationForecast({}, 420, march)!.semesters).toBeGreaterThan(8);
+    expect(graduationForecast(GRADE, {}, 420, march)!.semesters).toBeGreaterThan(8);
   });
 
   it("conta o semestre atual quando há disciplinas em curso", () => {
     const st: StatusMap = Object.fromEntries(
       SUBJECTS.filter((s) => s.period === 1).map((s) => [s.id, "studying"])
     );
-    expect(graduationForecast(st, 565, march)?.semesters).toBe(8);
+    expect(graduationForecast(GRADE, st, 565, march)?.semesters).toBe(8);
   });
 
   it("calcula o rótulo do semestre", () => {
-    expect(graduationForecast(doneUntil(7), 565, march)?.label).toBe("2026/1");
-    expect(graduationForecast(doneUntil(6), 565, march)?.label).toBe("2026/2");
-    expect(graduationForecast(doneUntil(6), 565, new Date("2026-09-01"))?.label).toBe("2027/1");
+    expect(graduationForecast(GRADE, doneUntil(7), 565, march)?.label).toBe("2026/1");
+    expect(graduationForecast(GRADE, doneUntil(6), 565, march)?.label).toBe("2026/2");
+    expect(graduationForecast(GRADE, doneUntil(6), 565, new Date("2026-09-01"))?.label).toBe("2027/1");
   });
 
   it("retorna null quando o curso acabou", () => {
-    expect(graduationForecast(doneUntil(8), 565, march)).toBeNull();
+    expect(graduationForecast(GRADE, doneUntil(8), 565, march)).toBeNull();
   });
 });
 
 describe("progress e nextUnlocks", () => {
   it("calcula percentual por horas", () => {
-    const p = progress(doneUntil(8), false, []);
+    const p = progress(GRADE, doneUntil(8), false, []);
     expect(p.pct).toBe(100);
     expect(p.hoursLeft).toBe(0);
-    expect(progress({}, false, []).pct).toBe(0);
+    expect(progress(GRADE, {}, false, []).pct).toBe(0);
   });
 
   it("'quase lá' lista só pendentes com exatamente 1 pré-requisito faltando", () => {
     const st = doneUntil(1);
-    for (const { subject: s, missingId } of nextUnlocks(st, false, 10)) {
+    for (const { subject: s, missingId } of nextUnlocks(GRADE, st, false, 10)) {
       expect(missingPrereqs(s, st, false)).toEqual([missingId]);
     }
   });
@@ -211,7 +213,7 @@ describe("progress e nextUnlocks", () => {
 describe("pruneBasket", () => {
   it("tira do plano o que ficou travado", () => {
     const st = doneUntil(1);
-    const plan = suggestSemester(st, false, [], 565);
+    const plan = suggestSemester(GRADE, st, false, [], 565);
     expect(pruneBasket(st, false, plan)).toEqual(plan);
     // Desfazendo o 1º período, quase tudo do plano deixa de ser cursável.
     const pruned = pruneBasket({}, false, plan);
@@ -238,11 +240,11 @@ describe("pruneBasket", () => {
 
 describe("pipeline e git graph", () => {
   it("um estágio passa quando tudo foi aprovado e falha com reprovação", () => {
-    const stages = pipelineStages(doneUntil(2), false, []);
+    const stages = pipelineStages(GRADE, doneUntil(2), false, []);
     expect(stages.slice(0, 2).every((s) => s.state === "passed")).toBe(true);
     expect(stages[2].state).toBe("ready");
     const st: StatusMap = { ...doneUntil(2), "banco-de-dados": "failed" };
-    expect(pipelineStages(st, false, []).find((s) => s.period === SUBJECT_MAP.get("banco-de-dados")!.period)!.state).toBe("failed");
+    expect(pipelineStages(GRADE, st, false, []).find((s) => s.period === SUBJECT_MAP.get("banco-de-dados")!.period)!.state).toBe("failed");
     expect(stageState({ done: 0, studying: 0, failed: 0, ready: 0, together: 0, blocked: 3 }, 3)).toBe("blocked");
   });
 
@@ -348,26 +350,90 @@ describe("janela de período", () => {
   });
 
   it("calouro não recebe sugestão de períodos à frente", () => {
-    for (const id of suggestSemester({}, false, [], 565)) {
+    for (const id of suggestSemester(GRADE, {}, false, [], 565)) {
       expect(subject(id).period, id).toBe(1);
     }
-    for (const id of suggestSemester(doneUntil(2), false, [], 700)) {
+    for (const id of suggestSemester(GRADE, doneUntil(2), false, [], 700)) {
       expect(subject(id).period, id).toBeLessThanOrEqual(3);
     }
   });
 
   it("o pipeline só marca como próxima a etapa da janela", () => {
-    const stages = pipelineStages({}, false, []);
+    const stages = pipelineStages(GRADE, {}, false, []);
     expect(stages[0].state).toBe("ready");
     expect(stages.slice(1).every((s) => s.state === "blocked")).toBe(true);
-    const jobs = jobCounts({}, false, []);
+    const jobs = jobCounts(GRADE, {}, false, []);
     expect(jobs.ready).toBeGreaterThan(0);
     expect(jobs.ready + jobs.later).toBe(SUBJECTS.length);
   });
 
   it("a trilha escolhida entra antes na sugestão", () => {
     const st = doneUntil(4);
-    const withTrail = suggestSemester(st, false, [], 120, "dados-ia");
+    const withTrail = suggestSemester(GRADE, st, false, [], 120, "dados-ia");
     expect(withTrail.some((id) => subject(id).trails.includes("dados-ia"))).toBe(true);
+  });
+});
+
+describe("currículo 03 (matriz 37203)", () => {
+  const C03 = CURRICULA["03"];
+  const until = (period: number): StatusMap =>
+    Object.fromEntries(C03.subjects.filter((s) => s.period <= period).map((s) => [s.id, "done"]));
+
+  it("bate com a carga da matriz, no total e por período", () => {
+    expect(sumHours(C03.subjects.map((s) => s.id))).toBe(C03.totalHours);
+    const byPeriod = C03.periods.map((p) => sumHours(C03.subjects.filter((s) => s.period === p).map((s) => s.id)));
+    expect(byPeriod).toEqual([480, 470, 405, 540, 545, 485, 420, 375]);
+  });
+
+  it("os requisitos existem, são do mesmo currículo e nunca de um período posterior", () => {
+    for (const s of C03.subjects) {
+      for (const ref of [...s.prerequisites, ...s.corequisites]) {
+        expect(SUBJECT_MAP.get(ref)?.curriculum, `${s.id} -> ${ref}`).toBe("03");
+        expect(SUBJECT_MAP.get(ref)!.period, `${s.id} -> ${ref}`).toBeLessThanOrEqual(s.period);
+      }
+    }
+  });
+
+  it("os ids não se repetem entre os currículos", () => {
+    expect(SUBJECT_MAP.size).toBe(CURRICULA["04"].subjects.length + C03.subjects.length);
+  });
+
+  it("no ritmo Normal, forma em 8 semestres e acompanha o avanço", () => {
+    const march = new Date("2027-03-15T12:00:00");
+    for (const period of [0, 1, 2, 3, 4, 5, 6, 7]) {
+      expect(graduationForecast(C03, until(period), C03.loads[1], march)?.semesters, `após ${period}º`).toBe(8 - period);
+    }
+  });
+
+  it("trava a disciplina que exige carga mínima até o aluno chegar lá", () => {
+    const s = subject("c03-topicos-em-sistemas-de-software");
+    expect(classify(s, until(3), false, [])).toMatchObject({ kind: "blocked", missingHours: 445 });
+    expect(classify(s, until(4), false, []).kind).toBe("ready");
+  });
+
+  it("seguir a sugestão sempre forma", () => {
+    const st: StatusMap = {};
+    let semesters = 0;
+    while (Object.keys(st).length < C03.subjects.length && semesters < 20) {
+      const picked = suggestSemester(C03, st, false, [], C03.loads[1]);
+      expect(picked.length, `semestre ${semesters + 1}`).toBeGreaterThan(0);
+      for (const id of picked) st[id] = "done";
+      semesters++;
+    }
+    expect(Object.keys(st).length).toBe(C03.subjects.length);
+  });
+});
+
+describe("início da projeção", () => {
+  const dec = new Date("2026-12-14T12:00:00");
+
+  it("em dezembro, sem nada em curso, conta a partir do semestre seguinte", () => {
+    expect(graduationForecast(GRADE, doneUntil(7), 565, dec)?.label).toBe("2027/1");
+  });
+
+  it("com matérias em curso, o semestre atual ainda conta", () => {
+    const st = { ...doneUntil(6) };
+    for (const s of SUBJECTS) if (s.period === 7) st[s.id] = "studying";
+    expect(graduationForecast(GRADE, st, 565, dec)).toEqual({ semesters: 2, label: "2027/1" });
   });
 });

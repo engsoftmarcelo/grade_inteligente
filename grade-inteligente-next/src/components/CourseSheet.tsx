@@ -26,8 +26,10 @@ import {
 } from "@/lib/curriculum";
 import { KIND_META } from "@/lib/ui";
 import { TRAIL_DEFS } from "@/lib/curriculum";
+import { LAST_PERIOD_OF_04 } from "@/data/curriculum";
+import { EQUIVALENCES } from "@/data/equivalences";
 import { DAYS, SCHEDULE, SHIFTS } from "@/data/schedule";
-import { isConcentrated, sectionOptions } from "@/lib/timetable";
+import { describeMeetings, otherSections, sectionOptions, type SectionOption } from "@/lib/timetable";
 import { StatusBadge } from "@/components/StatusBadge";
 import { GitGraph } from "@/components/GitGraph";
 import type { SubjectStatus } from "@/lib/types";
@@ -130,7 +132,11 @@ export function CourseSheet() {
   const chain = subject ? chainSet(subject.id) : new Set<string>();
   const [expanded, setExpanded] = useState<string | null>(null);
   const prereqRef = useRef<HTMLDivElement>(null);
+  const setCustomName = useGradeStore((s) => s.setCustomName);
   const options = subject ? sectionOptions(subject.id) : [];
+  // Outros cursos e campi: informativo quando já existe turma em Lourdes.
+  const others = subject && !options.some((o) => o.external) ? otherSections(subject.id) : [];
+  const equivalence = subject ? EQUIVALENCES[subject.id] : undefined;
 
   return (
     <AnimatePresence>
@@ -165,6 +171,7 @@ export function CourseSheet() {
                     <StatusBadge kind={info.kind} />
                     <span className="font-mono text-xs font-semibold text-slate-500">
                       {subject.period}º período · {subject.hours}h
+                      {subject.format && ` · ${subject.format === "ead" ? "EAD" : "semipresencial"}`}
                     </span>
                   </div>
                   <h2 id="course-sheet-title" className="text-xl font-bold tracking-tight">
@@ -173,7 +180,7 @@ export function CourseSheet() {
                   <p className="mt-1 text-sm leading-relaxed text-slate-400">
                     {unlocks > 0
                       ? `Destrava ${plural(unlocks, "disciplina", "disciplinas")} à frente.`
-                      : "Disciplina de fechamento ou formação complementar."}
+                      : "Não é pré-requisito de nenhuma outra disciplina."}
                   </p>
                 </div>
                 <button
@@ -215,10 +222,26 @@ export function CourseSheet() {
                 })}
               </section>
 
+              {/optativa-/.test(subject.id) && (
+                <label className="mt-4 block text-[12.5px] font-bold text-slate-300">
+                  Qual optativa você escolheu?
+                  <input
+                    key={subject.id}
+                    type="text"
+                    defaultValue={customNames[subject.id] ?? ""}
+                    maxLength={80}
+                    placeholder="Ex.: Empreendedorismo e Inovação"
+                    onBlur={(e) => setCustomName(subject.id, e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                    className="mt-1.5 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm font-medium text-slate-100 outline-none placeholder:text-slate-500 focus:border-blue-400/60"
+                  />
+                </label>
+              )}
+
               <section className="mt-5 rounded-3xl border border-white/10 bg-white/[0.03] p-4">
                 <h3 className="mb-2 flex items-center gap-2 text-sm font-bold">
                   <BookOpen className="h-4 w-4 text-blue-300" aria-hidden={true} />
-                  Ementa curta
+                  {subject.curriculum === "04" ? "Ementa" : "Resumo"}
                 </h3>
                 <p
                   className={cx(
@@ -243,31 +266,44 @@ export function CourseSheet() {
                   <Clock3 className="h-4 w-4 text-sky-300" aria-hidden={true} />
                   Horários em {SCHEDULE.term}
                 </h3>
-                {isConcentrated(subject.id) ? (
-                  <p className="text-[13px] text-slate-400">Turma concentrada: o horário é combinado com a secretaria.</p>
-                ) : options.length ? (
-                  <ul className="space-y-1.5">
-                    {options.map((o) => (
-                      <li key={o.key} className="flex flex-wrap items-baseline gap-x-2 text-[12.5px]">
-                        <b className="font-mono text-[11.5px] text-sky-300">
-                          {SHIFTS[o.shift].glyph} {SHIFTS[o.shift].label}
-                          {o.turmas.length ? ` · ${o.label.replace("Subturma", "sub")}` : ""}
-                        </b>
-                        <span className="text-slate-300">
-                          {o.meetings
-                            .slice()
-                            .sort((a, b) => a.day - b.day || a.start.localeCompare(b.start))
-                            .map((m) => `${DAYS[m.day - 1].short} ${m.start}`)
-                            .join(" · ")}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                {equivalence && (
+                  <div className="mb-3 rounded-2xl border border-amber-400/20 bg-amber-500/[0.06] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-amber-200/90">
+                    {equivalence.subjectId ? (
+                      <p>
+                        Sem turma própria no currículo 03. A equivalente é{" "}
+                        <b>{SUBJECT_MAP.get(equivalence.subjectId)?.name}</b> ({SUBJECT_MAP.get(equivalence.subjectId)?.hours}h,
+                        currículo 04).
+                      </p>
+                    ) : (
+                      <p>Sem turma própria em Engenharia de Software.</p>
+                    )}
+                    {equivalence.note && <p>{equivalence.note}</p>}
+                    {!equivalence.official && (
+                      <p>A coordenação não lista esta equivalência: confirme antes de se matricular.</p>
+                    )}
+                  </div>
+                )}
+                {options.length ? (
+                  <SectionList options={options} />
                 ) : (
                   <p className="text-[13px] text-slate-400">
-                    Sem turma publicada para {SCHEDULE.term}. O currículo é novo e o {subject.period}º período
-                    ainda não abriu.
+                    {/optativa-/.test(subject.id)
+                      ? `O horário depende da optativa escolhida. Para ${SCHEDULE.term}, a coordenação sugere Introdução aos Sistemas Inteligentes, Empreendedorismo e Inovação e Produção de Textos Acadêmicos. A lista completa está no Canvas.`
+                      : subject.curriculum === "04" && subject.period > LAST_PERIOD_OF_04
+                        ? `Sem turma em ${SCHEDULE.term}: o ${subject.period}º período do currículo 04 ainda não abriu.`
+                        : `Sem turma publicada para ${SCHEDULE.term}.`}
                   </p>
+                )}
+                {others.length > 0 && (
+                  <details className="mt-3 text-[12.5px] text-slate-400">
+                    <summary className="cursor-pointer font-bold text-slate-300">
+                      {plural(others.length, "turma", "turmas")} em outros cursos e campi
+                    </summary>
+                    <p className="my-2 text-[12px] text-slate-500">
+                      Cursar em outro curso ou campus depende de autorização: consulte a coordenação.
+                    </p>
+                    <SectionList options={others} />
+                  </details>
                 )}
               </section>
 
@@ -284,7 +320,7 @@ export function CourseSheet() {
                       </Chip>
                     ))
                   ) : (
-                    <span className="text-xs text-slate-500">Entrada livre</span>
+                    <span className="text-xs text-slate-500">{subject.minHours ? "Só carga horária mínima" : "Entrada livre"}</span>
                   )}
                 </InfoBlock>
                 <InfoBlock title="Puxa junto" icon={Layers3}>
@@ -297,9 +333,15 @@ export function CourseSheet() {
                   )}
                 </InfoBlock>
               </section>
+              {subject.minHours && (
+                <p className="mt-2 text-[12.5px] leading-relaxed text-slate-400">
+                  Exige {subject.minHours.toLocaleString("pt-BR")}h já cursadas
+                  {info.missingHours ? `: faltam ${info.missingHours.toLocaleString("pt-BR")}h.` : "."}
+                </p>
+              )}
               {!subject.officialRequisites && (
                 <p className="mt-2 rounded-2xl border border-amber-400/20 bg-amber-500/[0.06] px-3.5 py-2.5 text-[12px] leading-relaxed text-amber-200/90">
-                  <span className="font-mono text-amber-300">{"// "}</span>O currículo é novo e a PUC
+                  <span className="font-mono text-amber-300">{"// "}</span>O currículo 04 é novo e a PUC
                   Minas ainda não publicou os requisitos do {subject.period}º período. Estes são uma
                   estimativa do Rumo pela sequência do curso; confira na matrícula.
                 </p>
@@ -312,14 +354,14 @@ export function CourseSheet() {
                       <Chip key={trail}>{TRAIL_DEFS[trail].label}</Chip>
                     ))
                   ) : (
-                    <span className="text-xs text-slate-500">Formacao geral</span>
+                    <span className="text-xs text-slate-500">Formação geral</span>
                   )}
                 </InfoBlock>
                 <InfoBlock title="Habilidades" icon={Code2}>
                   {subject.skills.length ? (
                     subject.skills.map((skill) => <Chip key={skill}>{skill}</Chip>)
                   ) : (
-                    <span className="text-xs text-slate-500">Competencias gerais</span>
+                    <span className="text-xs text-slate-500">Competências gerais</span>
                   )}
                 </InfoBlock>
               </section>
@@ -424,6 +466,31 @@ export function CourseSheet() {
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+function SectionList({ options }: { options: SectionOption[] }) {
+  return (
+    <ul className="space-y-2">
+      {options.map((o) => (
+        <li key={o.key} className="text-[12.5px]">
+          <span className="flex flex-wrap items-baseline gap-x-2">
+            <b className="font-mono text-[11.5px] text-sky-300">
+              {o.mode === "ead" ? "EAD" : `${SHIFTS[o.shift].glyph} ${SHIFTS[o.shift].label}`}
+              {o.turmas.length > 0 && ` · ${o.short}`}
+            </b>
+            <span className="text-slate-300">
+              {describeMeetings(o, (day) => DAYS[day - 1].short) ||
+                (o.mode === "ead" ? "sem horário fixo" : "horário a confirmar com a secretaria")}
+            </span>
+          </span>
+          <span className="block font-mono text-[10.5px] text-slate-500">
+            {o.external ? `${o.label} · ` : ""}
+            turma {o.code}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

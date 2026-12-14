@@ -11,7 +11,7 @@ import { useEffect, useRef } from "react";
 import { graduationForecast, nextPeriod, plural, progress } from "@/lib/curriculum";
 import { jobCounts, pipelineStages, type JobCounts, type StageState } from "@/lib/pipeline";
 import { KIND_META } from "@/lib/ui";
-import { LOADS, useGradeStore } from "@/store/useGradeStore";
+import { loadsOf, useGrade, useGradeStore } from "@/store/useGradeStore";
 import { useUiStore } from "@/store/useUiStore";
 
 const STAGE_STYLE: Record<StageState, { glyph: string; ring: string; text: string; label: string }> = {
@@ -41,6 +41,7 @@ const COUNTERS: { key: keyof JobCounts; label: string; glyph: string; text: stri
 ];
 
 export function PipelineHero() {
+  const grade = useGrade();
   const status = useGradeStore((s) => s.status);
   const basket = useGradeStore((s) => s.basket);
   const planAhead = useGradeStore((s) => s.planAhead);
@@ -49,11 +50,11 @@ export function PipelineHero() {
   const clearFocus = useUiStore((s) => s.clearFocus);
   const setMapFilter = useUiStore((s) => s.setMapFilter);
 
-  const p = progress(status, planAhead, basket);
-  const stages = pipelineStages(status, planAhead, basket);
-  const jobs = jobCounts(status, planAhead, basket);
-  const forecast = graduationForecast(status, load);
-  const loadLabel = LOADS.find((l) => l.id === load)?.label ?? `${load}h`;
+  const p = progress(grade, status, planAhead, basket);
+  const stages = pipelineStages(grade, status, planAhead, basket);
+  const jobs = jobCounts(grade, status, planAhead, basket);
+  const forecast = graduationForecast(grade, status, load);
+  const loadLabel = loadsOf(grade.id).find((l) => l.id === load)?.label ?? `${load}h`;
   const deployed = p.pct >= 100;
   const current = nextPeriod(status);
   const stagesRef = useRef<HTMLDivElement>(null);
@@ -111,12 +112,10 @@ export function PipelineHero() {
       <header className="relative flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/10 px-5 py-3.5 sm:px-6">
         <h1 id="pipeline-title" className="text-[14px] font-bold text-slate-100">
           Engenharia de Software{" "}
-          <span className="font-mono text-[12px] font-medium text-slate-500">· PUC Minas</span>
+          <span className="font-mono text-[12px] font-medium text-slate-500">· {grade.label.toLowerCase()}</span>
         </h1>
         <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 font-mono text-[11px] font-bold ${run.cls}`}>
-          <span aria-hidden="true" className={run.label === "running" ? "spin-slow" : undefined}>
-            {run.glyph}
-          </span>
+          <span aria-hidden="true">{run.glyph}</span>
           {run.label}
         </span>
         <span className="ml-auto font-mono text-[11px] text-slate-500">
@@ -133,6 +132,7 @@ export function PipelineHero() {
           <span className="pb-2 text-sm text-slate-400">
             do curso concluído ·{" "}
             <b className="font-mono text-slate-200">{p.hoursLeft.toLocaleString("pt-BR")}h</b> restantes
+            {grade.activityHours ? ` + ${grade.activityHours}h de atividades complementares` : ""}
           </span>
         </div>
 

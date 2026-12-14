@@ -50,7 +50,14 @@ function CourseCardInner({ subject, showAdd = false }: CourseCardProps) {
         <b className="text-slate-200">{(info.missing ?? []).map(name).join(", ")}</b>
       </>
     );
-  } else if (info.kind === "blocked" && info.missing) {
+  } else if (info.kind === "blocked" && info.missingHours) {
+    reason = (
+      <>
+        Exige {subject.minHours?.toLocaleString("pt-BR")}h cursadas: faltam{" "}
+        <b className="text-slate-200">{info.missingHours.toLocaleString("pt-BR")}h</b>
+      </>
+    );
+  } else if (info.kind === "blocked" && info.missing?.length) {
     reason = (
       <>
         Falta <b className="text-slate-200">{info.missing.map(name).join(", ")}</b>

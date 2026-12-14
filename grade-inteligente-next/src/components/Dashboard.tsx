@@ -8,7 +8,7 @@
 import { motion } from "framer-motion";
 import { ArrowRight, CalendarClock, Flag, ListChecks } from "lucide-react";
 import {
-  SUBJECTS,
+  SUBJECT_MAP,
   classify,
   downstreamCount,
   idsByStatus,
@@ -22,11 +22,13 @@ import { CourseCard } from "@/components/CourseCard";
 import { NextSteps } from "@/components/NextSteps";
 import { PipelineHero } from "@/components/PipelineHero";
 import { SectionHeader } from "@/components/SectionHeader";
+import { TermCalendar } from "@/components/TermCalendar";
 import { toast } from "@/components/Toaster";
-import { displayName, useGradeStore } from "@/store/useGradeStore";
+import { displayName, useGrade, useGradeStore } from "@/store/useGradeStore";
 import { useUiStore } from "@/store/useUiStore";
 
 export function Dashboard() {
+  const grade = useGrade();
   const status = useGradeStore((s) => s.status);
   const basket = useGradeStore((s) => s.basket);
   const planAhead = useGradeStore((s) => s.planAhead);
@@ -38,10 +40,9 @@ export function Dashboard() {
   const reviewOpen = useUiStore((s) => s.reviewOpen);
   const setReviewOpen = useUiStore((s) => s.setReviewOpen);
 
-
-  const studying = idsByStatus(status, "studying").map((id) => SUBJECTS.find((s) => s.id === id)!);
-  const failed = idsByStatus(status, "failed").map((id) => SUBJECTS.find((s) => s.id === id)!);
-  const enrollable = SUBJECTS.filter((s) => {
+  const studying = idsByStatus(status, "studying").map((id) => SUBJECT_MAP.get(id)!);
+  const failed = idsByStatus(status, "failed").map((id) => SUBJECT_MAP.get(id)!);
+  const enrollable = grade.subjects.filter((s) => {
     const k = classify(s, status, planAhead, basket).kind;
     return k === "ready" || k === "together";
   });
@@ -50,7 +51,7 @@ export function Dashboard() {
     .sort((a, b) => a.period - b.period || downstreamCount(b.id) - downstreamCount(a.id));
   const aheadCount = enrollable.length - ready.length;
   const window = nextPeriod(status);
-  const almost = nextUnlocks(status, planAhead);
+  const almost = nextUnlocks(grade, status, planAhead);
 
   const resolveReview = (id: string, s: "done" | "failed" | null) => {
     setStatus(id, s);
@@ -64,6 +65,7 @@ export function Dashboard() {
   return (
     <div className="flex flex-col gap-8">
       <PipelineHero />
+      <TermCalendar />
       <NextSteps />
 
       {/* ---------------- CURSANDO / FECHAR SEMESTRE ---------------- */}
@@ -266,7 +268,6 @@ export function Dashboard() {
           )}
         </div>
       </section>
-
     </div>
   );
 }

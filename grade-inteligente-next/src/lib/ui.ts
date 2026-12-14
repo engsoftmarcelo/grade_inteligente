@@ -121,7 +121,7 @@ export const TAB_FILES: Record<Tab, FileMeta> = {
     label: "Grade",
     badge: "{}",
     tone: "text-amber-300",
-    comment: "as 62 disciplinas do curso",
+    comment: "todas as disciplinas do curso",
   },
   trilhas: {
     file: "trilhas.md",

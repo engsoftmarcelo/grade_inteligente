@@ -3,8 +3,8 @@
  * - o curso como pipeline de CI (cada período é um estágio);
  * - uma cadeia de pré-requisitos como git graph (lanes e arestas).
  */
-import { PERIODS, SUBJECTS, SUBJECT_MAP, classify, nextPeriod, sumHours, type StatusMap } from "@/lib/curriculum";
-import type { SubjectKind } from "@/lib/types";
+import { SUBJECT_MAP, classify, nextPeriod, sumHours, type StatusMap } from "@/lib/curriculum";
+import type { Curriculum, SubjectKind } from "@/lib/types";
 
 /* ------------------------------------------------------------------
    Pipeline
@@ -40,10 +40,15 @@ export function stageState(counts: Record<SubjectKind, number>, total: number, a
   return "blocked";
 }
 
-export function pipelineStages(status: StatusMap, planAhead: boolean, basket: string[]): Stage[] {
+export function pipelineStages(
+  grade: Curriculum,
+  status: StatusMap,
+  planAhead: boolean,
+  basket: string[]
+): Stage[] {
   const window = nextPeriod(status);
-  return PERIODS.map((period) => {
-    const subjects = SUBJECTS.filter((s) => s.period === period);
+  return grade.periods.map((period) => {
+    const subjects = grade.subjects.filter((s) => s.period === period);
     const counts = emptyCounts();
     for (const s of subjects) counts[classify(s, status, planAhead, basket).kind] += 1;
     const hours = sumHours(subjects.map((s) => s.id));
@@ -70,10 +75,15 @@ export interface JobCounts {
   later: number;
 }
 
-export function jobCounts(status: StatusMap, planAhead: boolean, basket: string[]): JobCounts {
+export function jobCounts(
+  grade: Curriculum,
+  status: StatusMap,
+  planAhead: boolean,
+  basket: string[]
+): JobCounts {
   const window = nextPeriod(status);
   const counts: JobCounts = { done: 0, studying: 0, failed: 0, ready: 0, later: 0 };
-  for (const s of SUBJECTS) {
+  for (const s of grade.subjects) {
     const kind = classify(s, status, planAhead, basket).kind;
     if (kind === "done" || kind === "studying" || kind === "failed") counts[kind] += 1;
     else if ((kind === "ready" || kind === "together") && s.period <= window) counts.ready += 1;

@@ -9,25 +9,24 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, CalendarArrowDown, CircleHelp, Plus, Printer, Wand2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { DAYS, SCHEDULE, SHIFTS, SLOT_MINUTES, type Shift } from "@/data/schedule";
-import { SUBJECTS, canEnroll, classify, plural } from "@/lib/curriculum";
+import { TERM, shortDate } from "@/data/calendar";
+import { CURRICULA, canEnroll, classify, plural } from "@/lib/curriculum";
 import {
   autoArrange,
   buildTimetable,
-  isConcentrated,
+  describeMeetings,
   isOffered,
   sectionOptions,
   visibleShifts,
+  type SectionOption,
 } from "@/lib/timetable";
 import { buildIcs } from "@/lib/ics";
 import { SectionHeader } from "@/components/SectionHeader";
 import { toast } from "@/components/Toaster";
-import { displayName, useGradeStore } from "@/store/useGradeStore";
+import { displayName, useGrade, useGradeStore } from "@/store/useGradeStore";
 import { useUiStore } from "@/store/useUiStore";
 
 /** Cores por matéria (classes completas para o Tailwind enxergar). */
-/** Início das aulas sugerido para exportar a agenda (o aluno ajusta). */
-const DEFAULT_TERM_START = "2027-02-08";
-
 const TONES = [
   { block: "border-blue-400/40 bg-blue-500/15 text-blue-100", dot: "bg-blue-400" },
   { block: "border-teal-400/40 bg-teal-500/15 text-teal-100", dot: "bg-teal-400" },
@@ -39,7 +38,15 @@ const TONES = [
   { block: "border-indigo-400/40 bg-indigo-500/15 text-indigo-100", dot: "bg-indigo-400" },
 ];
 
+/** Acima disso, escolher a turma numa lista é mais fácil do que em botões. */
+const MAX_CHIPS = 6;
+
+const dayName = (day: number) => DAYS[day - 1].short;
+
+const optionName = (o: SectionOption) => (o.mode === "ead" ? o.short : `${SHIFTS[o.shift].glyph} ${o.short}`);
+
 export function TimetableView() {
+  const grade = useGrade();
   const basket = useGradeStore((s) => s.basket);
   const status = useGradeStore((s) => s.status);
   const planAhead = useGradeStore((s) => s.planAhead);
@@ -61,13 +68,13 @@ export function TimetableView() {
   // Matérias com horário que o aluno ainda pode puxar.
   const addable = useMemo(
     () =>
-      SUBJECTS.filter(
+      grade.subjects.filter(
         (s) =>
           !basket.includes(s.id) &&
-          (isOffered(s.id) || isConcentrated(s.id)) &&
+          isOffered(s.id) &&
           canEnroll(classify(s, status, planAhead, basket).kind)
       ),
-    [basket, status, planAhead]
+    [grade, basket, status, planAhead]
   );
 
   const arrange = () => {
@@ -99,11 +106,15 @@ export function TimetableView() {
   };
 
   const hours = Math.round((timetable.weeklySlots * SLOT_MINUTES) / 60);
-  const [termStart, setTermStart] = useState(DEFAULT_TERM_START);
+  const [termStart, setTermStart] = useState(TERM.classesStart);
 
   // Dias da semana sem nenhuma aula (bom para estágio ou trabalho).
+  const hasLesson = (test: (m: SectionOption["meetings"][number]) => boolean) =>
+    timetable.placed.some(({ option }) => option.meetings.some(test));
+  // Sábado e horários raros (TCC II à tarde) só aparecem quando há aula neles.
+  const days = DAYS.filter((day) => day.id !== 6 || hasLesson((m) => m.day === 6));
   const freeDays = DAYS.filter(
-    (day) => !timetable.placed.some(({ option }) => option.meetings.some((m) => m.day === day.id))
+    (day) => day.id !== 6 && !hasLesson((m) => m.day === day.id)
   );
 
   const exportIcs = () => {
@@ -111,10 +122,11 @@ export function TimetableView() {
       timetable.placed.map(({ id, option }) => ({
         id,
         name: displayName(id, customNames),
-        detail: `${SHIFTS[option.shift].label} · ${option.label} · ${SCHEDULE.source}`,
+        detail: `${SHIFTS[option.shift].label} · ${option.label} · turma ${option.code}`,
+        until: TERM.classesEnd[CURRICULA[option.curriculum].weeks],
         meetings: option.meetings,
       })),
-      termStart
+      { start: termStart, noClass: TERM.noClass }
     );
     const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
     const link = document.createElement("a");
@@ -155,7 +167,7 @@ export function TimetableView() {
         {/* resumo */}
         <div className="mb-4 flex flex-wrap items-center gap-2 font-mono text-[12px]">
           <span className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-slate-300">
-            <b className="text-slate-100">{timetable.weeklySlots}</b> aulas/semana · {hours}h em sala
+            <b className="text-slate-100">{timetable.weeklySlots}</b> encontros/semana · {hours}h em sala
           </span>
           <span
             className={`rounded-lg border px-2.5 py-1 ${
@@ -186,17 +198,22 @@ export function TimetableView() {
 
         {/* grade semanal */}
         <div className="thin-scroll -mx-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6">
-          <div className="grid min-w-[640px] grid-cols-[64px_repeat(5,minmax(0,1fr))] gap-1.5">
+          <div
+            className="grid min-w-[640px] gap-1.5"
+            style={{ gridTemplateColumns: `64px repeat(${days.length}, minmax(0, 1fr))` }}
+          >
             <span />
-            {DAYS.map((day) => (
+            {days.map((day) => (
               <span key={day.id} className="pb-1 text-center font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 {day.short}
               </span>
             ))}
             {shifts.map((s) =>
-              SHIFTS[s].slots.map((slot, slotIndex) => (
+              SHIFTS[s].slots
+                .filter((slot) => !slot.rare || hasLesson((m) => m.shift === s && m.start === slot.start))
+                .map((slot, slotIndex) => (
                 <Row key={`${s}-${slot.start}`} first={slotIndex === 0} shift={s} start={slot.start} end={slot.end}>
-                  {DAYS.map((day) => {
+                  {days.map((day) => {
                     const here = timetable.placed.flatMap(({ id, option }) =>
                       option.meetings
                         .filter((m) => m.shift === s && m.day === day.id && m.start === slot.start)
@@ -224,9 +241,9 @@ export function TimetableView() {
                               <span className="line-clamp-2 text-[11.5px] font-bold leading-tight">
                                 {displayName(id, customNames)}
                               </span>
-                              {option.turmas.length > 0 && (
+                              {(option.turmas.length > 0 || option.external) && (
                                 <span className="mt-0.5 block font-mono text-[10px] opacity-70">
-                                  sub {option.turmas.join("/")}
+                                  {option.external ? option.external.campus : option.short}
                                 </span>
                               )}
                             </motion.button>
@@ -265,7 +282,7 @@ export function TimetableView() {
           </div>
         )}
 
-        {timetable.placed.length > 0 && (
+        {timetable.weeklySlots > 0 && (
           <div className="no-print mt-4 flex flex-wrap items-end gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
             <label className="flex flex-col gap-1 text-[11.5px] font-bold text-slate-400">
               Início das aulas
@@ -289,14 +306,15 @@ export function TimetableView() {
               <Printer className="h-4 w-4" aria-hidden={true} /> Imprimir / PDF
             </button>
             <p className="w-full text-[11.5px] leading-relaxed text-slate-500">
-              Confira a data no calendário acadêmico da PUC. A agenda repete cada aula por 18 semanas.
+              A agenda segue o calendário acadêmico: as aulas vão até {shortDate(TERM.classesEnd[18])} no
+              currículo 04 e {shortDate(TERM.classesEnd[20])} no 03, sem os feriados e a Semana Santa.
             </p>
           </div>
         )}
 
         <p className="mt-4 text-[12px] leading-relaxed text-slate-500">
-          Fonte: {SCHEDULE.source}. Sem aulas aos sábados. Aulas da mesma grade oficial que dividem
-          a célula (como as práticas de uma subturma) não contam como choque.
+          Fonte: {SCHEDULE.source}. Aulas da mesma grade oficial que dividem a célula (como as práticas
+          de uma subturma) não contam como choque.
         </p>
       </section>
 
@@ -330,34 +348,56 @@ export function TimetableView() {
                       <span className="ml-auto flex-none font-mono text-[10.5px] font-bold text-rose-300">✗ choque</span>
                     )}
                   </button>
-                  {options.length > 1 && (
-                    <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Turma">
+                  {options.length > MAX_CHIPS ? (
+                    <select
+                      value={option.key}
+                      onChange={(e) => setSection(id, e.target.value)}
+                      aria-label={`Turma de ${displayName(id, customNames)}`}
+                      className="mt-2 w-full rounded-lg border border-white/10 bg-slate-900 px-2 py-1.5 text-[12px] text-slate-200"
+                    >
                       {options.map((o) => (
-                        <button
-                          key={o.key}
-                          role="radio"
-                          aria-checked={o.key === option.key}
-                          onClick={() => setSection(id, o.key)}
-                          className={`rounded-lg border px-2 py-1 font-mono text-[10.5px] font-bold transition-colors ${
-                            o.key === option.key
-                              ? "border-blue-400/50 bg-blue-500/15 text-blue-200"
-                              : "border-white/10 text-slate-400 hover:text-slate-200"
-                          }`}
-                        >
-                          {SHIFTS[o.shift].glyph} {o.turmas.length ? `sub ${o.turmas.join("/")}` : "única"}
-                        </button>
+                        <option key={o.key} value={o.key}>
+                          {optionName(o)} · {describeMeetings(o, dayName)}
+                        </option>
                       ))}
-                    </div>
+                    </select>
+                  ) : (
+                    options.length > 1 && (
+                      <div
+                        className="mt-2 flex flex-wrap gap-1.5"
+                        role="radiogroup"
+                        aria-label={`Turma de ${displayName(id, customNames)}`}
+                      >
+                        {options.map((o) => (
+                          <button
+                            key={o.key}
+                            role="radio"
+                            aria-checked={o.key === option.key}
+                            title={describeMeetings(o, dayName) || o.label}
+                            onClick={() => setSection(id, o.key)}
+                            className={`rounded-lg border px-2 py-1 text-left font-mono text-[10.5px] font-bold transition-colors ${
+                              o.key === option.key
+                                ? "border-blue-400/50 bg-blue-500/15 text-blue-200"
+                                : "border-white/10 text-slate-400 hover:text-slate-200"
+                            }`}
+                          >
+                            {optionName(o)}
+                          </button>
+                        ))}
+                      </div>
+                    )
                   )}
+                  {option.mode && <p className="mt-2 text-[11.5px] text-amber-300">{option.label}</p>}
+                  {option.external && (
+                    <p className="mt-2 text-[11.5px] text-slate-400">
+                      {options.length === 1 && `${option.label}. `}
+                      Turma de outro curso: confirme com a coordenação antes de se matricular.
+                    </p>
+                  )}
+                  <p className="mt-2 font-mono text-[10.5px] text-slate-500">turma {option.code}</p>
                 </li>
               );
             })}
-            {timetable.concentrated.map((id) => (
-              <li key={id} className="rounded-2xl border border-white/10 p-3 text-[13px]">
-                <b className="text-slate-100">{displayName(id, customNames)}</b>
-                <p className="mt-1 font-mono text-[11px] text-amber-300/90">turma concentrada · horário com a secretaria</p>
-              </li>
-            ))}
           </ul>
           {timetable.notOffered.length > 0 && (
             <details className="mt-3 rounded-2xl border border-dashed border-white/10 p-3 text-[13px] text-slate-400">
@@ -370,7 +410,9 @@ export function TimetableView() {
                 ))}
               </ul>
               <p className="mt-2 text-[11.5px] text-slate-500">
-                O currículo é novo: só o 1º ao 3º período têm horário publicado.
+                {grade.id === "04"
+                  ? `No currículo 04, só o 1º ao 3º período têm turma em ${SCHEDULE.term}.`
+                  : "Optativas: veja a lista e os horários com a coordenação na matrícula."}
               </p>
             </details>
           )}
@@ -378,7 +420,7 @@ export function TimetableView() {
 
         {addable.length > 0 && (
           <section className="glass rounded-3xl p-5">
-            <SectionHeader comment="liberadas e com turma em 2027/1" title="Adicionar matéria" count={addable.length} />
+            <SectionHeader comment={`liberadas e com turma em ${SCHEDULE.term}`} title="Adicionar matéria" count={addable.length} />
             <ul className="thin-scroll max-h-80 space-y-1.5 overflow-y-auto pr-1">
               {addable.map((s) => (
                 <li key={s.id}>

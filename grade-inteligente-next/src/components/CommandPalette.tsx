@@ -8,12 +8,12 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { CornerDownLeft, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PERIODS, SUBJECTS, classify, idsByStatus } from "@/lib/curriculum";
+import { classify, idsByStatus } from "@/lib/curriculum";
 import { fold } from "@/lib/text";
 import { setThemePref } from "@/lib/theme";
 import { KIND_META, TAB_FILES } from "@/lib/ui";
 import { toast } from "@/components/Toaster";
-import { displayName, useGradeStore } from "@/store/useGradeStore";
+import { displayName, useGrade, useGradeStore } from "@/store/useGradeStore";
 import { useUiStore, type Tab } from "@/store/useUiStore";
 
 interface Item {
@@ -53,6 +53,7 @@ export function CommandPalette() {
 }
 
 function PaletteDialog({ onClose }: { onClose: () => void }) {
+  const grade = useGrade();
   const status = useGradeStore((s) => s.status);
   const basket = useGradeStore((s) => s.basket);
   const planAhead = useGradeStore((s) => s.planAhead);
@@ -136,7 +137,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
             },
           ]
         : []),
-      ...PERIODS.map((p) => ({
+      ...grade.periods.map((p) => ({
         id: `cmd:goto:${p}`,
         group: "Comandos" as const,
         label: `Ir para o ${p}º período`,
@@ -154,7 +155,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
           );
         },
       })),
-      ...PERIODS.map((p) => ({
+      ...grade.periods.map((p) => ({
         id: `cmd:mark:${p}`,
         group: "Comandos" as const,
         label: `Marcar o ${p}º período como aprovado`,
@@ -176,7 +177,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
         run: () => setThemePref(pref),
       })),
     ];
-    const subjects: Item[] = SUBJECTS.map((s) => {
+    const subjects: Item[] = grade.subjects.map((s) => {
       const meta = KIND_META[classify(s, status, planAhead, basket).kind];
       return {
         id: `subject:${s.id}`,
@@ -191,6 +192,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
     });
     return [...files, ...commands, ...subjects];
   }, [
+    grade,
     status,
     basket,
     planAhead,
