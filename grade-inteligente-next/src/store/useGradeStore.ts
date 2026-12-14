@@ -8,29 +8,48 @@
  */
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { TRAIL_DEFS } from "@/data/trails";
 import {
+  CURRICULA,
   SUBJECT_MAP,
-  SUBJECTS,
   canEnroll,
   classify,
   coreqBundle,
   idsByStatus,
+  nextPeriod,
   pruneBasket,
   suggestSemester,
   type StatusMap,
 } from "@/lib/curriculum";
-import type { SubjectStatus, TrailId } from "@/lib/types";
+import type { Curriculum, CurriculumId, SubjectStatus, TrailId } from "@/lib/types";
 import type { Shift } from "@/data/schedule";
 import { autoArrange } from "@/lib/timetable";
 
-/** Cargas por semestre calibradas pela matriz real (média ~565h/período). */
-export const LOADS = [
-  { id: 420, label: "Leve", note: "~420h" },
-  { id: 565, label: "Normal", note: "~565h · o da grade" },
-  { id: 700, label: "Acelerado", note: "~700h" },
-] as const;
+const LOAD_LABELS = ["Leve", "Normal", "Acelerado"] as const;
+
+/** Ritmos do currículo: Normal é a média de horas por período da matriz. */
+export function loadsOf(curriculum: CurriculumId) {
+  return CURRICULA[curriculum].loads.map((hours, i) => ({
+    id: hours,
+    label: LOAD_LABELS[i],
+    note: LOAD_LABELS[i] === "Normal" ? `~${hours}h · o da grade` : `~${hours}h`,
+  }));
+}
+
+/** A parte do progresso que pertence a um currículo (os ids mudam de um para o outro). */
+interface Snapshot {
+  status: StatusMap;
+  basket: string[];
+  customNames: Record<string, string>;
+  sections: Record<string, string>;
+  load: number;
+}
 
 interface GradeState {
+  /** Currículo do aluno: 04 (18 semanas) ou 03 (20 semanas). */
+  curriculum: CurriculumId;
+  /** Progresso guardado do outro currículo, para trocar sem perder nada. */
+  stash: Partial<Record<CurriculumId, Snapshot>>;
   /** id -> done | studying | failed (ausente = pendente). */
   status: StatusMap;
   /** Plano do próximo semestre. */
@@ -53,11 +72,16 @@ interface GradeState {
   hydrated: boolean;
 
   setStatus: (id: string, status: SubjectStatus | null) => void;
+  /**
+   * Troca de currículo guardando o progresso do atual. Na primeira vez, marca como aprovados
+   * os mesmos períodos já concluídos; devolve "seeded" nesse caso, para o aluno conferir.
+   */
+  setCurriculum: (id: CurriculumId) => "restored" | "seeded" | "same";
   fillUntilPeriod: (period: number) => void;
   /** Marca todas as disciplinas de um período como aprovadas. */
   markPeriodDone: (period: number) => void;
   /** Boas-vindas: aprova tudo antes do período informado e salva turno e ritmo. */
-  completeOnboarding: (setup: { period: number; shift: Shift; load: number }) => void;
+  completeOnboarding: (setup: { curriculum: CurriculumId; period: number; shift: Shift; load: number }) => void;
   startFresh: () => void;
   setTrail: (trail: TrailId | null) => void;
   addToBasket: (id: string) => number;
@@ -74,30 +98,33 @@ interface GradeState {
   reset: () => void;
 }
 
-function sanitizeStatus(input: unknown): StatusMap {
+/* Tudo que vem de fora (arquivo importado, versão antiga) passa por aqui antes de entrar. */
+
+const belongs = (id: string, curriculum: CurriculumId) => SUBJECT_MAP.get(id)?.curriculum === curriculum;
+
+/** Entradas de um objeto qualquer cujas chaves são disciplinas do currículo. */
+function subjectEntries(input: unknown, curriculum: CurriculumId): [string, unknown][] {
+  if (!input || typeof input !== "object") return [];
+  return Object.entries(input).filter(([id]) => belongs(id, curriculum));
+}
+
+function sanitizeStatus(input: unknown, curriculum: CurriculumId): StatusMap {
   const clean: StatusMap = {};
-  if (input && typeof input === "object") {
-    for (const [id, value] of Object.entries(input as Record<string, unknown>)) {
-      if (SUBJECT_MAP.has(id) && (value === "done" || value === "studying" || value === "failed")) {
-        clean[id] = value;
-      }
-    }
+  for (const [id, value] of subjectEntries(input, curriculum)) {
+    if (value === "done" || value === "studying" || value === "failed") clean[id] = value;
   }
   return clean;
 }
 
-function sanitizeBasket(input: unknown): string[] {
-  return Array.isArray(input) ? input.filter((id): id is string => typeof id === "string" && SUBJECT_MAP.has(id)) : [];
+function sanitizeBasket(input: unknown, curriculum: CurriculumId): string[] {
+  if (!Array.isArray(input)) return [];
+  return [...new Set(input.filter((id): id is string => typeof id === "string" && belongs(id, curriculum)))];
 }
 
-function sanitizeNames(input: unknown): Record<string, string> {
+function sanitizeNames(input: unknown, curriculum: CurriculumId): Record<string, string> {
   const clean: Record<string, string> = {};
-  if (input && typeof input === "object") {
-    for (const [id, value] of Object.entries(input as Record<string, unknown>)) {
-      if (SUBJECT_MAP.has(id) && typeof value === "string" && value.trim()) {
-        clean[id] = value.trim().slice(0, 80);
-      }
-    }
+  for (const [id, value] of subjectEntries(input, curriculum)) {
+    if (typeof value === "string" && value.trim()) clean[id] = value.trim().slice(0, 80);
   }
   return clean;
 }
@@ -106,26 +133,50 @@ function sanitizeShift(input: unknown, fallback: Shift): Shift {
   return input === "manha" || input === "noite" ? input : fallback;
 }
 
-function sanitizeSections(input: unknown): Record<string, string> {
+function sanitizeSections(input: unknown, curriculum: CurriculumId): Record<string, string> {
   const clean: Record<string, string> = {};
-  if (input && typeof input === "object") {
-    for (const [id, value] of Object.entries(input as Record<string, unknown>)) {
-      if (SUBJECT_MAP.has(id) && typeof value === "string" && /^(manha|noite):[\w-]*$/.test(value)) {
-        clean[id] = value;
-      }
-    }
+  for (const [id, value] of subjectEntries(input, curriculum)) {
+    if (typeof value === "string" && /^(manha|noite):[\w-]*$/.test(value)) clean[id] = value;
   }
   return clean;
 }
 
 function sanitizeTrail(input: unknown): TrailId | null {
-  return typeof input === "string" && SUBJECTS.some((s) => s.trails.includes(input as TrailId))
-    ? (input as TrailId)
-    : null;
+  return typeof input === "string" && Object.hasOwn(TRAIL_DEFS, input) ? (input as TrailId) : null;
 }
 
-function sanitizeLoad(input: unknown, fallback: number): number {
-  return LOADS.some((item) => item.id === input) ? (input as number) : fallback;
+function sanitizeCurriculum(input: unknown): CurriculumId {
+  return input === "03" ? "03" : "04";
+}
+
+function sanitizeLoad(input: unknown, curriculum: CurriculumId): number {
+  const loads: number[] = CURRICULA[curriculum].loads;
+  return typeof input === "number" && loads.includes(input) ? input : loads[1];
+}
+
+function sanitizeSnapshot(input: unknown, curriculum: CurriculumId, planAhead: boolean): Snapshot {
+  const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  const status = sanitizeStatus(raw.status, curriculum);
+  return {
+    status,
+    basket: pruneBasket(status, planAhead, sanitizeBasket(raw.basket, curriculum)),
+    customNames: sanitizeNames(raw.customNames, curriculum),
+    sections: sanitizeSections(raw.sections, curriculum),
+    load: sanitizeLoad(raw.load, curriculum),
+  };
+}
+
+/** Marca como aprovadas as disciplinas do currículo que passam no filtro. */
+function approve(status: StatusMap, grade: Curriculum, match: (period: number) => boolean): StatusMap {
+  const next = { ...status };
+  for (const subject of grade.subjects) if (match(subject.period)) next[subject.id] = "done";
+  return next;
+}
+
+/** Mesmo ritmo (Leve, Normal ou Acelerado) no outro currículo. */
+function translateLoad(load: number, from: CurriculumId, to: CurriculumId): number {
+  const index = CURRICULA[from].loads.indexOf(load);
+  return CURRICULA[to].loads[index < 0 ? 1 : index];
 }
 
 /** Lê o progresso salvo pelo app vanilla anterior, se existir. */
@@ -135,11 +186,8 @@ function readLegacyVanilla(): Partial<GradeState> | null {
     if (!raw) return null;
     const old = JSON.parse(raw);
     return {
-      status: sanitizeStatus(old.status),
-      basket: sanitizeBasket(old.basket),
-      customNames: sanitizeNames(old.customNames),
+      ...sanitizeSnapshot(old, "04", !!old.planAhead),
       planAhead: !!old.planAhead,
-      load: sanitizeLoad(old.load, 565),
       touched: !!old.touched,
     };
   } catch {
@@ -150,11 +198,13 @@ function readLegacyVanilla(): Partial<GradeState> | null {
 export const useGradeStore = create<GradeState>()(
   persist(
     (set, get) => ({
+      curriculum: "04",
+      stash: {},
       status: {},
       basket: [],
       customNames: {},
       planAhead: false,
-      load: 565,
+      load: CURRICULA["04"].loads[1],
       shift: "manha",
       sections: {},
       trail: null,
@@ -170,33 +220,45 @@ export const useGradeStore = create<GradeState>()(
           return { status: next, basket: pruneBasket(next, s.planAhead, s.basket), touched: true };
         }),
 
+      setCurriculum: (id) => {
+        const s = get();
+        if (id === s.curriculum) return "same";
+        const { status, basket, customNames, sections, load } = s;
+        const stash = { ...s.stash, [s.curriculum]: { status, basket, customNames, sections, load } };
+        const saved = s.stash[id];
+        delete stash[id];
+        const target = nextPeriod(status);
+        const next: Snapshot = saved ?? {
+          status: approve({}, CURRICULA[id], (period) => period < target),
+          basket: [],
+          customNames: {},
+          sections: {},
+          load: translateLoad(load, s.curriculum, id),
+        };
+        set({ curriculum: id, stash, ...next });
+        return saved || target === 1 ? "restored" : "seeded";
+      },
+
       fillUntilPeriod: (period) =>
         set((s) => {
-          const next = { ...s.status };
-          for (const subject of SUBJECTS) {
-            if (subject.period <= period) next[subject.id] = "done";
-          }
+          const next = approve(s.status, CURRICULA[s.curriculum], (p) => p <= period);
           return { status: next, basket: pruneBasket(next, s.planAhead, s.basket), touched: true };
         }),
 
       markPeriodDone: (period) =>
         set((s) => {
-          const next = { ...s.status };
-          for (const subject of SUBJECTS) if (subject.period === period) next[subject.id] = "done";
+          const next = approve(s.status, CURRICULA[s.curriculum], (p) => p === period);
           return { status: next, basket: pruneBasket(next, s.planAhead, s.basket), touched: true };
         }),
 
-      completeOnboarding: ({ period, shift, load }) =>
-        set((s) => {
-          const next = { ...s.status };
-          for (const subject of SUBJECTS) if (subject.period < period) next[subject.id] = "done";
-          return {
-            status: next,
-            basket: pruneBasket(next, s.planAhead, s.basket),
-            shift,
-            load: sanitizeLoad(load, s.load),
-            touched: true,
-          };
+      completeOnboarding: ({ curriculum, period, shift, load }) =>
+        set({
+          curriculum,
+          status: approve({}, CURRICULA[curriculum], (p) => p < period),
+          basket: [],
+          shift,
+          load: sanitizeLoad(load, curriculum),
+          touched: true,
         }),
 
       startFresh: () => set({ touched: true }),
@@ -222,7 +284,7 @@ export const useGradeStore = create<GradeState>()(
 
       suggest: () => {
         const s = get();
-        const picked = suggestSemester(s.status, s.planAhead, s.basket, s.load, s.trail);
+        const picked = suggestSemester(CURRICULA[s.curriculum], s.status, s.planAhead, s.basket, s.load, s.trail);
         const grew = picked.length > s.basket.length;
         set({ basket: picked, sections: autoArrange(picked, s.shift, s.sections) });
         return grew;
@@ -246,18 +308,19 @@ export const useGradeStore = create<GradeState>()(
       setSections: (sections) => set({ sections }),
 
       importProfile: (payload) => {
-        if (!payload || typeof payload !== "object") return false;
+        if (!payload || typeof payload !== "object" || !("status" in payload)) return false;
         const p = payload as Record<string, unknown>;
-        const status = sanitizeStatus(p.status);
         const planAhead = typeof p.planAhead === "boolean" ? p.planAhead : get().planAhead;
+        // Perfis exportados antes dos dois currículos não têm o campo: eram todos do 04.
+        const curriculum = sanitizeCurriculum(p.curriculum);
+        const other: CurriculumId = curriculum === "04" ? "03" : "04";
+        const stashed = p.stash && typeof p.stash === "object" ? (p.stash as Record<string, unknown>)[other] : null;
         set({
-          status,
-          basket: pruneBasket(status, planAhead, sanitizeBasket(p.basket)),
-          customNames: sanitizeNames(p.customNames),
+          curriculum,
+          stash: stashed ? { [other]: sanitizeSnapshot(stashed, other, planAhead) } : {},
+          ...sanitizeSnapshot(p, curriculum, planAhead),
           planAhead,
-          load: sanitizeLoad(p.load, get().load),
           shift: sanitizeShift(p.shift, get().shift),
-          sections: sanitizeSections(p.sections),
           trail: sanitizeTrail(p.trail),
           touched: true,
         });
@@ -266,6 +329,9 @@ export const useGradeStore = create<GradeState>()(
 
       reset: () =>
         set({
+          curriculum: "04",
+          stash: {},
+          load: CURRICULA["04"].loads[1],
           status: {},
           basket: [],
           customNames: {},
@@ -281,6 +347,8 @@ export const useGradeStore = create<GradeState>()(
       storage: createJSONStorage(() => localStorage),
       // hydrated fica fora do snapshot persistido.
       partialize: (state) => ({
+        curriculum: state.curriculum,
+        stash: state.stash,
         status: state.status,
         basket: state.basket,
         customNames: state.customNames,
@@ -315,6 +383,11 @@ function afterHydration() {
 if (typeof window !== "undefined") {
   useGradeStore.persist.onFinishHydration(afterHydration);
   if (useGradeStore.persist.hasHydrated()) afterHydration();
+}
+
+/** Currículo atual do aluno, com disciplinas e períodos. */
+export function useGrade(): Curriculum {
+  return CURRICULA[useGradeStore((s) => s.curriculum)];
 }
 
 /** Nome exibido: optativas ganham o nome escolhido pelo aluno. */

@@ -8,25 +8,26 @@
  */
 import { motion } from "framer-motion";
 import { Check, Map as MapIcon } from "lucide-react";
-import { SUBJECTS, TRAIL_DEFS, classify, sumHours } from "@/lib/curriculum";
+import { TRAIL_DEFS, classify, sumHours } from "@/lib/curriculum";
 import { KIND_META, TRAIL_ICON } from "@/lib/ui";
 import type { Subject, TrailId } from "@/lib/types";
 import { CourseCard } from "@/components/CourseCard";
 import { SectionHeader } from "@/components/SectionHeader";
 import { toast } from "@/components/Toaster";
-import { displayName, useGradeStore } from "@/store/useGradeStore";
+import { displayName, useGrade, useGradeStore } from "@/store/useGradeStore";
 import { useUiStore } from "@/store/useUiStore";
 
 export function TrailsView() {
+  const { subjects } = useGrade();
   const status = useGradeStore((s) => s.status);
   const trail = useGradeStore((s) => s.trail);
   const setTrail = useGradeStore((s) => s.setTrail);
   const focusTrail = useUiStore((s) => s.focusTrail);
 
   const trailIds = (Object.keys(TRAIL_DEFS) as TrailId[]).filter((id) =>
-    SUBJECTS.some((s) => s.trails.includes(id))
+    subjects.some((s) => s.trails.includes(id))
   );
-  const general = SUBJECTS.filter((s) => s.trails.length === 0);
+  const general = subjects.filter((s) => s.trails.length === 0);
   const generalDone = general.filter((s) => status[s.id] === "done").length;
 
   return (
@@ -41,7 +42,7 @@ export function TrailsView() {
         />
         <div className="grid gap-3 sm:grid-cols-2">
           {trailIds.map((id, index) => {
-            const inTrail = SUBJECTS.filter((s) => s.trails.includes(id)).sort(
+            const inTrail = subjects.filter((s) => s.trails.includes(id)).sort(
               (a, b) => a.period - b.period
             );
             const total = sumHours(inTrail.map((s) => s.id));

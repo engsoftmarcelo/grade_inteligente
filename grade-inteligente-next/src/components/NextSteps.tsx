@@ -5,7 +5,8 @@
  * em ordem de urgência (refazer, fechar semestre, montar plano, horário, trilha).
  */
 import { ArrowRight } from "lucide-react";
-import { idsByStatus, plural, sumHours } from "@/lib/curriculum";
+import { LAST_PERIOD_OF_04 } from "@/data/curriculum";
+import { idsByStatus, nextPeriod, plural, sumHours } from "@/lib/curriculum";
 import { isOffered, sectionOptions } from "@/lib/timetable";
 import { SCHEDULE, SHIFTS } from "@/data/schedule";
 import { toast } from "@/components/Toaster";
@@ -27,6 +28,7 @@ export function NextSteps() {
   const trail = useGradeStore((s) => s.trail);
   const suggest = useGradeStore((s) => s.suggest);
   const addToBasket = useGradeStore((s) => s.addToBasket);
+  const curriculum = useGradeStore((s) => s.curriculum);
   const setTab = useUiStore((s) => s.setTab);
   const setReviewOpen = useUiStore((s) => s.setReviewOpen);
   const openSheet = useUiStore((s) => s.openSheet);
@@ -35,15 +37,34 @@ export function NextSteps() {
   const studying = idsByStatus(status, "studying");
   const steps: Step[] = [];
 
+  if (curriculum === "04" && nextPeriod(status) > LAST_PERIOD_OF_04) {
+    steps.push({
+      id: "curriculum",
+      title: "Conferir o seu currículo",
+      detail: `Em ${SCHEDULE.term}, do ${LAST_PERIOD_OF_04 + 1}º período em diante as turmas são do currículo 03 (20 semanas).`,
+      action: "Abrir perfil",
+      run: () => setTab("perfil"),
+    });
+  }
+
   for (const id of failed.slice(0, 2)) {
-    const shifts = [...new Set(sectionOptions(id).map((o) => SHIFTS[o.shift].label.toLowerCase()))];
+    const shifts = [
+      ...new Set(
+        sectionOptions(id)
+          .filter((o) => o.mode !== "ead")
+          .map((o) => SHIFTS[o.shift].label.toLowerCase())
+      ),
+    ];
+    const ead = sectionOptions(id).some((o) => o.mode === "ead");
     const inBasket = basket.includes(id);
     steps.push({
       id: `failed:${id}`,
       title: `Refazer ${displayName(id, customNames)}`,
       detail: shifts.length
         ? `Tem turma ${shifts.map((s) => (s === "manhã" ? "de manhã" : "à noite")).join(" e ")} em ${SCHEDULE.term}.`
-        : `Sem horário publicado para ${SCHEDULE.term}: confira com a secretaria.`,
+        : ead
+          ? `Tem turma EAD em ${SCHEDULE.term}.`
+          : `Sem turma publicada para ${SCHEDULE.term}: confira com a secretaria.`,
       action: inBasket ? "Ver ficha" : "Pôr no plano",
       run: () => {
         if (inBasket) openSheet(id);
@@ -125,4 +146,3 @@ export function NextSteps() {
     </section>
   );
 }
-

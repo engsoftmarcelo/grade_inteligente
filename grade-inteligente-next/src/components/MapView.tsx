@@ -9,23 +9,20 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Check, LayoutGrid, Link2, List, Plus, Search, X } from "lucide-react";
 import { useMemo } from "react";
 import {
-  PERIODS,
-  SUBJECTS,
   TRAIL_DEFS,
   canEnroll,
   chainSet,
   classify,
 } from "@/lib/curriculum";
-import { CURRICULUM } from "@/data/curriculum";
 import { SCHEDULE } from "@/data/schedule";
-import { isConcentrated, isOffered } from "@/lib/timetable";
+import { isOffered } from "@/lib/timetable";
 import { KIND_META, TRAIL_ICON } from "@/lib/ui";
 import type { Subject } from "@/lib/types";
 import { fold } from "@/lib/text";
 import { CourseCard } from "@/components/CourseCard";
 import { GitGraph } from "@/components/GitGraph";
 import { toast } from "@/components/Toaster";
-import { displayName, useGradeStore } from "@/store/useGradeStore";
+import { displayName, useGrade, useGradeStore } from "@/store/useGradeStore";
 import { useUiStore, type MapFilter } from "@/store/useUiStore";
 
 const FILTERS: { id: MapFilter; glyph: string; label: string }[] = [
@@ -37,9 +34,8 @@ const FILTERS: { id: MapFilter; glyph: string; label: string }[] = [
   { id: "done", glyph: "✓", label: "Aprovadas" },
 ];
 
-const hasClass = (id: string) => isOffered(id) || isConcentrated(id);
-
 export function MapView() {
+  const grade = useGrade();
   const status = useGradeStore((s) => s.status);
   const basket = useGradeStore((s) => s.basket);
   const planAhead = useGradeStore((s) => s.planAhead);
@@ -59,11 +55,11 @@ export function MapView() {
   const scope = useMemo(() => {
     if (chainFocus) {
       const set = chainSet(chainFocus);
-      return SUBJECTS.filter((s) => set.has(s.id));
+      return grade.subjects.filter((s) => set.has(s.id));
     }
-    if (trailFocus) return SUBJECTS.filter((s) => s.trails.includes(trailFocus));
-    return SUBJECTS;
-  }, [chainFocus, trailFocus]);
+    if (trailFocus) return grade.subjects.filter((s) => s.trails.includes(trailFocus));
+    return grade.subjects;
+  }, [grade, chainFocus, trailFocus]);
 
   const matchesQuery = (s: Subject) => {
     const q = fold(query);
@@ -87,7 +83,7 @@ export function MapView() {
 
   const matchesStatus = (s: Subject) => {
     if (mapFilter === "all") return true;
-    if (mapFilter === "offered") return hasClass(s.id);
+    if (mapFilter === "offered") return isOffered(s.id);
     const k = kindOf(s);
     if (mapFilter === "ready") return k === "ready" || k === "together";
     return k === mapFilter;
@@ -99,7 +95,7 @@ export function MapView() {
     for (const s of scope) {
       if (!matchesQuery(s)) continue;
       c.all += 1;
-      if (hasClass(s.id)) c.offered += 1;
+      if (isOffered(s.id)) c.offered += 1;
       const k = kindOf(s);
       if (k === "ready" || k === "together") c.ready += 1;
       else if (k in c) c[k as MapFilter] += 1;
@@ -143,7 +139,7 @@ export function MapView() {
                   <Link2 className="h-4 w-4 flex-none text-blue-300" aria-hidden="true" />
                   <span className="truncate">
                     Cadeia de{" "}
-                    <b className="text-blue-300">{displayName(chainFocus, customNames)}</b> —
+                    <b className="text-blue-300">{displayName(chainFocus, customNames)}</b>:
                     pré-requisitos e o que ela destrava
                   </span>
                 </>
@@ -238,7 +234,7 @@ export function MapView() {
           aria-label="Ir para o período"
           className="no-scrollbar sticky top-[3.75rem] z-30 -mx-1 flex gap-1.5 overflow-x-auto rounded-xl bg-slate-950/80 px-1 py-1.5 backdrop-blur-xl"
         >
-          {PERIODS.filter((p) => list.some((s) => s.period === p)).map((p) => (
+          {grade.periods.filter((p) => list.some((s) => s.period === p)).map((p) => (
             <button
               key={p}
               onClick={() =>
@@ -270,10 +266,10 @@ export function MapView() {
           )}
         </div>
       ) : (
-        PERIODS.map((period) => {
+        grade.periods.map((period) => {
           const inPeriod = list.filter((s) => s.period === period);
           if (!inPeriod.length) return null;
-          const all = SUBJECTS.filter((s) => s.period === period);
+          const all = grade.subjects.filter((s) => s.period === period);
           const doneN = all.filter((s) => status[s.id] === "done").length;
           const pct = Math.round((doneN / all.length) * 100);
           return (
@@ -283,7 +279,7 @@ export function MapView() {
                   P{period}
                 </span>
                 <span className="flex-none">
-                  {period > CURRICULUM.officialRequisitesUntilPeriod && (
+                  {period > grade.officialRequisitesUntilPeriod && (
                     <span
                       className="block font-mono text-[11px] text-amber-300/80"
                       title="A PUC ainda não publicou os requisitos deste período"

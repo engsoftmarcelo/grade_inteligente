@@ -19,10 +19,11 @@ import {
   sumHours,
 } from "@/lib/curriculum";
 import { toast } from "@/components/Toaster";
-import { LOADS, displayName, useGradeStore } from "@/store/useGradeStore";
+import { displayName, loadsOf, useGrade, useGradeStore } from "@/store/useGradeStore";
 import { useUiStore } from "@/store/useUiStore";
 
 export function SemesterPlanner() {
+  const grade = useGrade();
   const status = useGradeStore((s) => s.status);
   const basket = useGradeStore((s) => s.basket);
   const planAhead = useGradeStore((s) => s.planAhead);
@@ -118,7 +119,7 @@ export function SemesterPlanner() {
 
       {/* Presets de carga */}
       <div className="mb-4 grid grid-cols-3 gap-2">
-        {LOADS.map((l) => (
+        {loadsOf(grade.id).map((l) => (
           <button
             key={l.id}
             onClick={() => setLoad(l.id)}
@@ -174,7 +175,7 @@ export function SemesterPlanner() {
             {issues.length === 1
               ? "Uma matéria do plano ficou travada"
               : `${issues.length} matérias do plano ficaram travadas`}{" "}
-            — o pré-requisito foi desmarcado.
+            porque o pré-requisito foi desmarcado.
           </span>
         </div>
       )}

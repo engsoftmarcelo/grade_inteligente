@@ -3,20 +3,24 @@
  * Tudo aqui é função determinística sobre (dados estáticos + progresso do aluno),
  * o que mantém a regra de negócio testável e fora dos componentes.
  */
-import { CURRICULUM, SUBJECTS, TOTAL_HOURS } from "@/data/curriculum";
-import type { ClassifyInfo, Subject, SubjectStatus, TrailId } from "@/lib/types";
+import { CURRICULA } from "@/data/curriculum";
+import { TRAIL_DEFS } from "@/data/trails";
+import type { ClassifyInfo, Curriculum, CurriculumId, Subject, SubjectStatus, TrailId } from "@/lib/types";
 
 export type StatusMap = Record<string, SubjectStatus>;
 
 /* ------------------------------------------------------------------
    Índices estáticos do grafo (calculados uma vez no load do módulo)
+   Os ids são únicos entre os currículos, então um mapa só serve aos dois.
+   Funções que percorrem o curso inteiro recebem o currículo como 1º parâmetro.
    ------------------------------------------------------------------ */
-export const SUBJECT_MAP = new Map<string, Subject>(SUBJECTS.map((s) => [s.id, s]));
-export const PERIODS = [...new Set(SUBJECTS.map((s) => s.period))].sort((a, b) => a - b);
+const ALL_SUBJECTS: Subject[] = Object.values(CURRICULA).flatMap((c) => c.subjects);
+export const SUBJECT_MAP = new Map<string, Subject>(ALL_SUBJECTS.map((s) => [s.id, s]));
+const LAST_PERIOD = Math.max(...ALL_SUBJECTS.map((s) => s.period));
 
 function buildDependents(key: "prerequisites" | "corequisites") {
-  const map = new Map<string, string[]>(SUBJECTS.map((s) => [s.id, []]));
-  for (const s of SUBJECTS) {
+  const map = new Map<string, string[]>(ALL_SUBJECTS.map((s) => [s.id, []]));
+  for (const s of ALL_SUBJECTS) {
     for (const reqId of s[key]) {
       if (!map.has(reqId)) map.set(reqId, []);
       map.get(reqId)!.push(s.id);
@@ -83,6 +87,13 @@ export function missingPrereqs(subject: Subject, status: StatusMap, planAhead: b
   );
 }
 
+/** Horas que faltam para a carga mínima que a disciplina exige (0 = nada falta). */
+export function missingHours(subject: Subject, status: StatusMap, planAhead: boolean): number {
+  if (!subject.minHours) return 0;
+  const counted = [...idsByStatus(status, "done"), ...(planAhead ? idsByStatus(status, "studying") : [])];
+  return Math.max(0, subject.minHours - sumHours(counted));
+}
+
 export function classify(
   subject: Subject,
   status: StatusMap,
@@ -101,6 +112,8 @@ export function classify(
   // Modo matrícula: pré-requisitos "cursando" contam como aprovados no planejamento.
   const assumed = planAhead ? missingAll.filter(isStudying) : [];
   const missing = missingAll.filter((id) => !(planAhead && isStudying(id)));
+  const hoursShort = missingHours(subject, status, planAhead);
+  if (hoursShort) return { kind: "blocked", missing, missingHours: hoursShort };
   if (missing.length) return { kind: "blocked", missing };
 
   const planned = new Set([...basket, ...Object.keys(status).filter(isStudying)]);
@@ -134,10 +147,10 @@ export function classify(
  */
 export function nextPeriod(status: StatusMap): number {
   let max = 0;
-  for (const s of SUBJECTS) {
-    if (status[s.id] === "done" || status[s.id] === "studying") max = Math.max(max, s.period);
+  for (const [id, value] of Object.entries(status)) {
+    if (value === "done" || value === "studying") max = Math.max(max, SUBJECT_MAP.get(id)?.period ?? 0);
   }
-  return Math.min(PERIODS[PERIODS.length - 1], max + 1);
+  return Math.min(LAST_PERIOD, max + 1);
 }
 
 /** Matéria de um período à frente da janela do aluno (mesmo que esteja liberada). */
@@ -160,7 +173,7 @@ export function sumHours(ids: Iterable<string>): number {
 }
 
 export function idsByStatus(status: StatusMap, value: SubjectStatus): string[] {
-  return SUBJECTS.filter((s) => status[s.id] === value).map((s) => s.id);
+  return ALL_SUBJECTS.filter((s) => status[s.id] === value).map((s) => s.id);
 }
 
 export interface Progress {
@@ -173,18 +186,23 @@ export interface Progress {
   ready: number;
 }
 
-export function progress(status: StatusMap, planAhead: boolean, basket: string[]): Progress {
+export function progress(
+  grade: Curriculum,
+  status: StatusMap,
+  planAhead: boolean,
+  basket: string[]
+): Progress {
   const doneIds = idsByStatus(status, "done");
   const hoursDone = sumHours(doneIds);
-  const pct = TOTAL_HOURS ? Math.round((hoursDone / TOTAL_HOURS) * 100) : 0;
+  const pct = Math.round((hoursDone / grade.totalHours) * 100);
   return {
     pct: Math.min(100, Math.max(0, pct)),
     doneCount: doneIds.length,
-    total: SUBJECTS.length,
+    total: grade.subjects.length,
     hoursDone,
-    hoursLeft: Math.max(0, TOTAL_HOURS - hoursDone),
+    hoursLeft: Math.max(0, grade.totalHours - hoursDone),
     studying: idsByStatus(status, "studying").length,
-    ready: SUBJECTS.filter(
+    ready: grade.subjects.filter(
       (s) => canEnroll(classify(s, status, planAhead, basket).kind) && !isAhead(s, status)
     ).length,
   };
@@ -220,27 +238,43 @@ function pendingChainDepth(pending: Set<string>): number {
 }
 
 /**
+ * Semestre em que a projeção começa a contar, como ano * 2 + (0 ou 1).
+ * Sem nada em curso e com a matrícula do semestre seguinte já aberta (dezembro, ou a partir
+ * de 21 de junho), o semestre atual acabou: conta a partir do próximo.
+ */
+function firstTermIndex(now: Date, studying: boolean): number {
+  const month = now.getMonth(); // 0 = janeiro
+  const current = now.getFullYear() * 2 + (month < 6 ? 0 : 1); // jan–jun = /1, jul–dez = /2
+  const ending = month === 11 || (month === 5 && now.getDate() >= 21);
+  return current + (ending && !studying ? 1 : 0);
+}
+
+/**
  * Projeção de formatura.
  * - Semestres = horas restantes ÷ carga escolhida (com folga), mas nunca menos que a
  *   maior cadeia de pré-requisitos pendente.
  * - Se há disciplinas em curso, o semestre atual conta como 1 e abate as horas delas.
  */
-export function graduationForecast(status: StatusMap, load: number, now = new Date()): Forecast | null {
-  const hoursLeft = Math.max(0, TOTAL_HOURS - sumHours(idsByStatus(status, "done")));
+export function graduationForecast(
+  grade: Curriculum,
+  status: StatusMap,
+  load: number,
+  now = new Date()
+): Forecast | null {
+  const hoursLeft = Math.max(0, grade.totalHours - sumHours(idsByStatus(status, "done")));
   if (hoursLeft <= 0) return null;
   const studyingIds = idsByStatus(status, "studying");
   const hoursStudying = sumHours(studyingIds);
   const current = hoursStudying > 0 ? 1 : 0;
 
   const pendingAfter = new Set(
-    SUBJECTS.filter((s) => status[s.id] !== "done" && status[s.id] !== "studying").map((s) => s.id)
+    grade.subjects.filter((s) => status[s.id] !== "done" && status[s.id] !== "studying").map((s) => s.id)
   );
   const afterHours = Math.max(0, hoursLeft - hoursStudying);
   const byHours = afterHours > 0 ? Math.max(1, Math.ceil(afterHours / load - FORECAST_SLACK)) : 0;
   const semesters = current + Math.max(byHours, pendingChainDepth(pendingAfter));
 
-  const half = now.getMonth() < 6 ? 1 : 2; // jan–jun = /1, jul–dez = /2
-  const index = now.getFullYear() * 2 + (half - 1) + (semesters - 1);
+  const index = firstTermIndex(now, current > 0) + (semesters - 1);
   return { semesters, label: `${Math.floor(index / 2)}/${(index % 2) + 1}` };
 }
 
@@ -272,6 +306,7 @@ export function coreqBundle(id: string, status: StatusMap, planned: Set<string>)
  * se nada da janela couber.
  */
 export function suggestSemester(
+  grade: Curriculum,
   status: StatusMap,
   planAhead: boolean,
   basket: string[],
@@ -280,8 +315,8 @@ export function suggestSemester(
 ): string[] {
   const planned = new Set([...basket, ...idsByStatus(status, "studying")]);
   const window = nextPeriod(status);
-  const failedFirst = SUBJECTS.filter((s) => status[s.id] === "failed" && !basket.includes(s.id));
-  const enrollable = SUBJECTS.filter((s) => {
+  const failedFirst = grade.subjects.filter((s) => status[s.id] === "failed" && !basket.includes(s.id));
+  const enrollable = grade.subjects.filter((s) => {
     const k = classify(s, status, planAhead, basket).kind;
     return (k === "ready" || k === "together") && !basket.includes(s.id);
   }).sort(
@@ -335,13 +370,14 @@ export function pruneBasket(status: StatusMap, planAhead: boolean, basket: strin
 
 /** "Quase lá": pendentes que dependem de exatamente 1 disciplina. */
 export function nextUnlocks(
+  grade: Curriculum,
   status: StatusMap,
   planAhead: boolean,
   limit = 4
 ): { subject: Subject; missingId: string }[] {
   const out: { subject: Subject; missingId: string }[] = [];
-  for (const s of SUBJECTS) {
-    if (status[s.id]) continue;
+  for (const s of grade.subjects) {
+    if (status[s.id] || missingHours(s, status, planAhead)) continue;
     const missing = missingPrereqs(s, status, planAhead);
     if (missing.length === 1) out.push({ subject: s, missingId: missing[0] });
   }
@@ -353,9 +389,6 @@ export function nextUnlocks(
 /* ------------------------------------------------------------------
    Apresentação (helpers puros usados pelos componentes)
    ------------------------------------------------------------------ */
-/** Semanas letivas usadas para converter carga do semestre em aulas por semana. */
-const WEEKS = 18;
-
 /** Matérias de base matemática/teórica: mais lista, prova e abstração por hora de aula. */
 const MATH_HEAVY = new Set([
   "computabilidade",
@@ -367,7 +400,19 @@ const MATH_HEAVY = new Set([
   "metodos-formais-em-engenharia-de-software",
   "modelagem-e-avaliacao-de-desempenho",
   "medicao-e-experimentacao-em-engenharia-de-software",
+  "c03-calculo-i",
+  "c03-calculo-ii",
+  "c03-estatistica-e-probabilidade",
+  "c03-teoria-dos-grafos-e-computabilidade",
+  "c03-fundamentos-de-projeto-e-analise-de-algoritmos",
+  "c03-modelagem-e-avaliacao-de-desempenho",
+  "c03-medicao-e-experimentacao",
 ]);
+
+/** Aulas de 50 min por semana para uma carga do semestre. */
+export function weeklyLessons(hours: number, curriculum: CurriculumId): number {
+  return Math.round(hours / CURRICULA[curriculum].weeks);
+}
 
 /**
  * Puxada da disciplina, de 1 (leve) a 5 (pesada), com o porquê.
@@ -377,7 +422,7 @@ const MATH_HEAVY = new Set([
  */
 export function effortInfo(subject: Subject) {
   const h = subject.hours;
-  const weekly = Math.round(h / WEEKS);
+  const weekly = weeklyLessons(h, subject.curriculum);
   let score = h <= 36 ? 1 : h <= 60 ? 2 : h <= 90 ? 3 : h <= 120 ? 4 : 5;
   const reasons = [`${h}h no semestre (~${weekly} ${weekly === 1 ? "aula" : "aulas"} por semana)`];
   if (MATH_HEAVY.has(subject.id)) {
@@ -394,5 +439,4 @@ export function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-export const TRAIL_DEFS = CURRICULUM.trailDefinitions;
-export { SUBJECTS, TOTAL_HOURS };
+export { CURRICULA, TRAIL_DEFS };

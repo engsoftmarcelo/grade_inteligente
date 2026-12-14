@@ -5,14 +5,15 @@
  * totais do semestre e atalhos para copiar a lista e montar o horário.
  */
 import { CalendarClock, ClipboardCopy, Printer } from "lucide-react";
-import { SUBJECT_MAP, effortInfo, plural, sumHours } from "@/lib/curriculum";
+import { SUBJECT_MAP, effortInfo, plural, sumHours, weeklyLessons } from "@/lib/curriculum";
 import { toast } from "@/components/Toaster";
-import { displayName, useGradeStore } from "@/store/useGradeStore";
+import { displayName, useGrade, useGradeStore } from "@/store/useGradeStore";
 import { useUiStore } from "@/store/useUiStore";
 
 const EFFORT_TEXT = { low: "text-emerald-300", mid: "text-amber-300", high: "text-rose-300" } as const;
 
 export function PlanSummary() {
+  const grade = useGrade();
   const basket = useGradeStore((s) => s.basket);
   const customNames = useGradeStore((s) => s.customNames);
   const setTab = useUiStore((s) => s.setTab);
@@ -22,7 +23,7 @@ export function PlanSummary() {
     .filter((s): s is NonNullable<typeof s> => Boolean(s))
     .sort((a, b) => a.period - b.period || a.name.localeCompare(b.name, "pt-BR"));
   const hours = sumHours(basket);
-  const weekly = Math.round(hours / 18);
+  const weekly = weeklyLessons(hours, grade.id);
 
   const copy = async () => {
     const lines = [
