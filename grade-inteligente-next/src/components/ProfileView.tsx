@@ -183,7 +183,9 @@ export function ProfileView() {
               accept="application/json"
               className="hidden"
               onChange={async (event) => {
-                const file = event.currentTarget.files?.[0];
+                // Depois do await o React já zerou event.currentTarget: guarda o campo antes.
+                const input = event.currentTarget;
+                const file = input.files?.[0];
                 if (!file) return;
                 try {
                   const payload = JSON.parse(await file.text());
@@ -193,7 +195,7 @@ export function ProfileView() {
                 } catch {
                   toast("Não consegui ler esse arquivo");
                 } finally {
-                  event.currentTarget.value = "";
+                  input.value = "";
                 }
               }}
             />
