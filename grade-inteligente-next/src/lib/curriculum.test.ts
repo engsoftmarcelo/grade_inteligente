@@ -280,7 +280,7 @@ describe("pipeline e git graph", () => {
   });
 });
 
-describe("grade oficial (site PUC Minas, 03/12/2026)", () => {
+describe("grade oficial (site PUC Minas, 23/12/2026)", () => {
   it("só marca como oficiais os requisitos publicados (até o 3º período e Sist. Distribuídos)", () => {
     for (const s of SUBJECTS) {
       const expected = s.period <= 3 || s.id === "sistemas-distribuidos-e-computacao-em-nuvem";
@@ -302,8 +302,8 @@ describe("grade oficial (site PUC Minas, 03/12/2026)", () => {
       co: ["programacao-modular"],
     });
     expect(req("trabalho-interdisciplinar-desenvolvimento-de-aplicacoes-para-sustentabilidade")).toEqual({
-      pre: ["desenvolvimento-de-interfaces-web"],
-      co: ["computabilidade", "engenharia-de-requisitos-de-software"],
+      pre: ["desenvolvimento-de-aplicacoes-integradas"],
+      co: ["banco-de-dados", "engenharia-de-requisitos-de-software"],
     });
   });
 
