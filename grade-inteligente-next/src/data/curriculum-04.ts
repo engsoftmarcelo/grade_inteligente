@@ -1,6 +1,6 @@
 // Currículo 04 de Engenharia de Software, PUC Minas (Lourdes): semestre de 18 semanas.
 // Em 2027/1 vale para o 1º ao 3º período.
-// Nomes, cargas horárias e requisitos conferidos com o site oficial da PUC Minas (03/12/2026).
+// Nomes, cargas horárias e requisitos conferidos com o site oficial da PUC Minas (23/12/2026).
 // O site só publica requisitos até o 3º período; do 4º em diante, salvo onde o site já
 // informa, os requisitos são uma estimativa pela sequência do curso (`officialRequisites: false`).
 // Trilhas e skills são curadoria do Rumo; o esforço é calculado em @/lib/curriculum (effortInfo).
@@ -15,7 +15,7 @@ export const CURRICULUM_04: CurriculumData = {
   activityHours: null,
   source: "Site oficial da PUC Minas",
   sourceUrl: "https://www.pucminas.br/campus/lourdes/ensino/graduacao/Paginas/Engenharia-de-Software.aspx",
-  updatedAt: "2026-12-03",
+  updatedAt: "2026-12-23",
   officialRequisitesUntilPeriod: 3,
   totalHours: 4522,
   subjects: [
@@ -544,10 +544,10 @@ export const CURRICULUM_04: CurriculumData = {
       "name": "Trabalho Interdisciplinar: Desenvolvimento de Aplicações para Sustentabilidade",
       "hours": 216,
       "prerequisites": [
-        "desenvolvimento-de-interfaces-web"
+        "desenvolvimento-de-aplicacoes-integradas"
       ],
       "corequisites": [
-        "computabilidade",
+        "banco-de-dados",
         "engenharia-de-requisitos-de-software"
       ],
       "aliases": [],
